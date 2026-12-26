@@ -78,7 +78,7 @@ export default function InputEvidence({
   const { cases, required, create, save } = evidence;
   return (
     <section aria-label="操作時の入力条件" style={{ overflowWrap: "anywhere" }}>
-      <h3>操作時の入力条件</h3>
+      <h3>操作時の入力条件 · 新規作成の模擬検証</h3>
       <p>
         <strong>{required ? "予約時は必須" : "予約時の必須条件は未確認"}</strong>
         {required && optional ? "。静的定義の「任意」と異なります。" : null}

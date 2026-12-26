@@ -36,3 +36,21 @@ test("操作の出典を確認して下書きに戻る", async ({ page }) => {
   await expect(body).toHaveValue(/四行目/);
   expect(await body.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBeTruthy();
 });
+for (const id of ["", "&notificationId=N2"]) {
+  test("現在の入力と模擬例を区別 " + (id || "新規"), async ({ page }) => {
+    await page.goto("/?screen=notification-edit" + id);
+    await page.getByLabel("日時を指定して公開").check();
+    const date = page.getByLabel("公開日時（日本時間）");
+    await date.fill("");
+    await page.locator("#date-origin").click();
+    const result = page.getByRole("region", { name: "現在の入力" });
+    await expect(result).toContainText("公開日時が必要なため" + (id ? "更新" : "作成") + "不可", {
+      timeout: 2000,
+    });
+    await date.fill("2000-01-01T09:00");
+    await expect(result).toContainText("現在より後");
+    await date.fill("2099-01-01T09:00");
+    await expect(result).toContainText("日時条件を満たしています");
+    await expect(result).not.toContainText("送信可");
+  });
+}
