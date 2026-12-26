@@ -32,7 +32,7 @@ export default function DslPanel({ screen, documents }: { screen: DslScreen; doc
     if (target) replaceFieldLocation(screen.kind, screen.revision, target);
   }, [target, screen]);
   return (
-    <div className="dsl-review" data-screen={screen.id}>
+    <div className="dsl-review" data-kind={screen.kind} data-screen={screen.id}>
       <h1>{screen.title}</h1>
       {editing && <code>{screen.path}</code>}
       {editing ? (
