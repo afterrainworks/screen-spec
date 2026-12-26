@@ -8,10 +8,17 @@ import { build, preview } from "vite";
 import { chromium, expect } from "@playwright/test";
 import { cases, judge } from "./expectations.mjs";
 
-const extended = process.argv.includes("--extended");
+const notices = process.argv.includes("--notices");
+const paths = process.argv.includes("--paths");
+const extended = notices || process.argv.includes("--extended");
 const root = fileURLToPath(new URL("../../../apps/viewer/", import.meta.url));
 const outDir = await mkdtemp(join(tmpdir(), "screen-279-"));
-const config = { root, base: "/", logLevel: "error", build: { outDir, emptyOutDir: true } };
+const config = {
+  root,
+  base: paths ? "/screen-spec/viewer/" : "/",
+  logLevel: "error",
+  build: { outDir, emptyOutDir: true },
+};
 const hit = new Set();
 const probe = {
   name: "observe-279",
@@ -191,9 +198,12 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   console.log("Chromium", browser.version());
   const url = server.resolvedUrls.local[0];
-  if (extended) {
+  if (paths) {
+    const { runPaths } = await import("./paths.mjs");
+    await runPaths(browser, url);
+  } else if (extended) {
     const { runExtended } = await import("./extended.mjs");
-    await runExtended(browser, url);
+    await runExtended(browser, url, notices);
   } else
     await Promise.all(
       ["user", "update", "create", "archive"].map(async (op) => {

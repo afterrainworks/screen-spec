@@ -100,7 +100,7 @@ async function scenario(browser, root, { op, route, width, api, key }) {
       else if (route === "list") await open(a);
       else if (route === "history") {
         await a.goBack();
-        await button(a, "お知らせを作成").waitFor();
+        await button(a, op === "update" ? "編集する" : "お知らせを作成").waitFor();
         await a.goForward();
       } else if (route === "tab") {
         b = await ctx.newPage();
@@ -141,13 +141,21 @@ async function scenario(browser, root, { op, route, width, api, key }) {
     await ctx.close();
   }
 }
-export async function runExtended(browser, root) {
+export async function runExtended(browser, root, notices = false) {
+  if (notices) {
+    const matrix = cases.filter((c) => c.op !== "user");
+    assert.equal(new Set(matrix.map((c) => c.key)).size, 30);
+    return execute(browser, root, matrix);
+  }
   const todo = cases.filter((c) => c.op === "create" || (c.route === "actor" && c.op !== "user"));
   for (const c of cases.filter((c) => c.route === "tab")) {
     for (const route of c.op === "create" ? ["race", "different"] : ["race"])
       todo.push({ ...c, route, key: [c.op, route, c.width].join("/") });
   }
   assert.equal(new Set(todo.map((c) => c.key)).size, 24);
+  return execute(browser, root, todo);
+}
+async function execute(browser, root, todo) {
   let repeats = 0,
     errors = 0;
   await Promise.all(
