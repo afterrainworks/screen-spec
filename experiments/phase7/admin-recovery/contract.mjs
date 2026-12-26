@@ -32,7 +32,9 @@ export function transition(row, t, event) {
     if (
       event.valid !== true ||
       event.fresh !== true ||
-      (row === null ? event.confirm !== undefined : row.state !== "failed" || event.confirm !== row.id)
+      (row === null
+        ? event.confirm !== undefined
+        : row.state !== "failed" || row.confirmedAt !== row.seq || event.confirm !== row.id)
     )
       return blocked;
     const write = { id: crypto.randomUUID(), scope: t.scope, api: t.api, key: t.key, version: t.version };
@@ -40,7 +42,7 @@ export function transition(row, t, event) {
   }
   if (!row) return blocked;
   if (event.type === "read") return { row };
-  if (event.type === "query" && row.state === "pending" && row.seq < Number.MAX_SAFE_INTEGER) {
+  if (event.type === "query" && row.state !== "conflict" && row.seq < Number.MAX_SAFE_INTEGER) {
     const { scope, key, api, version, id } = row;
     const seq = row.seq + 1;
     return { row: { ...row, seq }, query: { scope, key, api, version, id, seq } };
@@ -58,10 +60,10 @@ export function transition(row, t, event) {
   const state = success ? "done" : "failed";
   const saved = success && create ? event.createdId : undefined;
   if (row.state !== "pending") {
-    if (row.state === state && row.createdId === saved) return { row };
+    if (row.state === state && row.createdId === saved) return { row: { ...row, confirmedAt: row.seq } };
     return { row: { ...row, state: "conflict" } };
   }
-  if (!success) return { row: { ...row, state, neverExecuted: true } };
+  if (!success) return { row: { ...row, state, neverExecuted: true, confirmedAt: row.seq } };
   return { row: { ...row, state, createdId: saved }, refresh: saved ?? row.key };
 }
 

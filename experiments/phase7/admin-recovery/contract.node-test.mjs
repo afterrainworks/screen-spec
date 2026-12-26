@@ -103,7 +103,7 @@ test("M38.2 実タブの競合・再読込・記録消失", async () => {
     const run = (page, t, event) =>
       page.evaluate(
         async (args) => {
-          const { persist } = await import("/contract.mjs");
+          const { persist } = await import("./contract.mjs");
           return persist(...args);
         },
         [t, event],
@@ -193,3 +193,20 @@ test("M38.2 期限後の照会と不完全な失敗記録では再送しない",
       blocked: true,
     });
 });
+
+for (const api of actions)
+  test("M38.2 " + api + " 確定後の再照会で矛盾した場合は再確認を止める", () => {
+    const { send, x, counts } = fixture(api);
+    const q1 = send(ask).query;
+    assert.equal(send(reply(q1, "failure", { neverExecuted: true })).row.state, "failed");
+    const q2 = send(ask).query;
+    assert.ok(q2 && q2.seq > q1.seq);
+    const again = { ...begin, confirm: x.id };
+    assert.equal(send(again).write, undefined);
+    assert.equal(send(reply(q2, "missing")).row.state, "failed");
+    assert.equal(send(again).write, undefined);
+    const q3 = send(ask).query;
+    assert.equal(send(reply(q3, "success", { createdId: "assigned" })).row.state, "conflict");
+    assert.equal(send(again).write, undefined);
+    assert.deepEqual(counts(), [1, 0]);
+  });

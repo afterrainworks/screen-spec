@@ -179,10 +179,15 @@ def collect(get, logs):
                 jobs = list(pages(get, path + '/jobs', 'jobs'))
                 status, times = measure(item, jobs)
                 # A failed job alone does not distinguish an infrastructure error.
-                if item['conclusion'] == 'failure' and len(jobs) == 1:
-                    data = logs(f"actions/jobs/{jobs[0]['id']}/logs")
-                    if times and b'M40.1 verdict fail' in data:
-                        status = '失敗'
+                if times and item['conclusion'] == 'failure' and len(jobs) == 1:
+                    try:
+                        data = logs(f"actions/jobs/{jobs[0]['id']}/logs")
+                    except subprocess.CalledProcessError:
+                        # gh can reject terminal escapes. Keep this attempt unobserved.
+                        status = 'ログ未取得'
+                    else:
+                        if b'M40.1 verdict fail' in data:
+                            status = '失敗'
             else:
                 status = '実行中'
             history.append(dict(number=n, id=run['id'], attempt=attempt, sha=run['head_sha'],
