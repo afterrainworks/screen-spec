@@ -3,10 +3,10 @@ import { App } from "../src/App";
 import { ViewerDesign, createDesignRegistry, type InspectorProps } from "../src/viewer-design";
 import "../src/styles.css";
 
-function Compact({ definition, evidence, condition, constraints, apis }: InspectorProps) {
+function Compact({ evidence, condition, constraints, apis }: InspectorProps) {
   return (
     <div data-testid="compact-inspector">
-      <h3>簡易表示 · {definition}</h3>
+      <h3>簡易表示</h3>
       <code>{condition}</code>
       <p>{constraints.join(" / ")}</p>
       <p>{apis.join(" / ")}</p>

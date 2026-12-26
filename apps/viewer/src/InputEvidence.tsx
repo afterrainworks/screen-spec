@@ -60,10 +60,12 @@ export default function InputEvidence({
   id,
   field,
   optional,
+  examplesOnly = false,
 }: {
   id: string;
   field: string;
   optional: boolean;
+  examplesOnly?: boolean;
 }) {
   const screen = useContext(ReviewContext);
   const evidence = useMemo(() => {
@@ -79,10 +81,12 @@ export default function InputEvidence({
   return (
     <section aria-label="操作時の入力条件" style={{ overflowWrap: "anywhere" }}>
       <h3>操作時の入力条件 · 新規作成の模擬検証</h3>
-      <p>
-        <strong>{required ? "予約時は必須" : "予約時の必須条件は未確認"}</strong>
-        {required && optional ? "。静的定義の「任意」と異なります。" : null}
-      </p>
+      {!examplesOnly && (
+        <p>
+          <strong>{required ? "予約時は必須" : "予約時の必須条件は未確認"}</strong>
+          {required && optional ? "。静的定義の「任意」と異なります。" : null}
+        </p>
+      )}
       <p>
         {create.label}（{create.id} → {create.click?.name}
         ）の模擬検証。日本時間・分単位、基準時刻は2030年1月1日 09:00。実際には送信しません。

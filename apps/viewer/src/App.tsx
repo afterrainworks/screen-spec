@@ -339,32 +339,37 @@ export function App() {
             }}
             className={navOpen ? "sidebar-content open" : "sidebar-content"}
           >
-            <input
-              className="filter"
-              type="search"
-              id="screen-search"
-              ref={search}
-              aria-describedby="explorer-help"
-              placeholder="画面名・ID・グループ・経路"
-              aria-label="画面を検索"
-              value={navFilter}
-              onChange={(e) => setNavFilter(e.target.value)}
-            />
-            <div className="explorer-tools">
-              <button type="button" aria-pressed={problems} onClick={() => setProblems(!problems)}>
-                問題のある画面
-              </button>
-              {navFilter || problems || groupFilter ? (
-                <button type="button" aria-label="画面検索を解除" onClick={clearSearch}>
-                  解除
-                </button>
-              ) : null}
-            </div>
-            <p id="explorer-help" className="explorer-hint" role="status">
-              {groupFilter && groupFilter + " · "}
-              {problems && "問題あり · "}
-              {navScreens.length}件　↑↓ 選択・Enter 開く
-            </p>
+            {!overview && (
+              <>
+                {" "}
+                <input
+                  className="filter"
+                  type="search"
+                  id="screen-search"
+                  ref={search}
+                  aria-describedby="explorer-help"
+                  placeholder="画面名・ID・グループ・経路"
+                  aria-label="画面を検索"
+                  value={navFilter}
+                  onChange={(e) => setNavFilter(e.target.value)}
+                />
+                <div className="explorer-tools">
+                  <button type="button" aria-pressed={problems} onClick={() => setProblems(!problems)}>
+                    問題のある画面
+                  </button>
+                  {navFilter || problems || groupFilter ? (
+                    <button type="button" aria-label="画面検索を解除" onClick={clearSearch}>
+                      解除
+                    </button>
+                  ) : null}
+                </div>
+                <p id="explorer-help" className="explorer-hint" role="status">
+                  {groupFilter && groupFilter + " · "}
+                  {problems && "問題あり · "}
+                  {navScreens.length}件　↑↓ 選択・Enter 開く
+                </p>
+              </>
+            )}
             <ul className="nav">
               <li>
                 <button
@@ -553,6 +558,7 @@ export function App() {
                 query={navFilter}
                 problems={problems}
                 onReset={resetFilters}
+                onToggleProblems={() => setProblems(!problems)}
                 onGroup={setTableGroup}
                 onSearch={setNavFilter}
                 onOpen={selectScreen}
