@@ -1,0 +1,181 @@
+// Run after pnpm --filter @screen-spec/viewer build. Never serve the instrumented build publicly.
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build, preview } from "vite";
+import { chromium, expect } from "@playwright/test";
+import { cases, judge } from "./expectations.mjs";
+
+const root = fileURLToPath(new URL("../../../apps/viewer/", import.meta.url));
+const outDir = await mkdtemp(join(tmpdir(), "screen-279-"));
+const config = { root, base: "/", logLevel: "error", build: { outDir, emptyOutDir: true } };
+const hit = new Set();
+const probe = {
+  name: "observe-279",
+  enforce: "pre",
+  transform(code, id) {
+    function after(marker, script) {
+      assert.equal(code.split(marker).length, 2, marker);
+      hit.add(marker);
+      code = code.replace(marker, marker + "\n" + script);
+    }
+    if (id.endsWith("/src/UserReview.tsx")) {
+      after("const [request] = out;", "window.record279(request)");
+    } else if (id.endsWith("/src/NotificationReview.tsx")) {
+      after(
+        "const wire = notificationRequest(request, now);",
+        `
+   window.record279(request)
+   if(window.inject279){
+    rt.reply(request.id,{kind:"unknown"})
+    setSnapshot(rt.snapshot())
+    setError(rt.snapshot().messages.at(-1))
+    return
+   }`,
+      );
+      after(
+        "if (!rt || !output || !output[0]) return;",
+        `
+   window.record279(output[0])
+   if(window.inject279){
+    rt.reply(output[0].id,{kind:"unknown"})
+    setError(rt.snapshot().messages.at(-1))
+    return
+   }`,
+      );
+    } else return;
+    return code;
+  },
+};
+const button = (p, name) => p.locator("main .dsl-review").getByRole("button", { name, exact: true });
+async function observe(browser, url, c) {
+  const ctx = await browser.newContext({ viewport: { width: c.width, height: 850 } });
+  try {
+    const requests = [],
+      errors = [];
+    ctx.setDefaultTimeout(7500);
+    ctx.on("request", (r) => {
+      if (r.method() !== "GET") errors.push(r.method());
+    });
+    ctx.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
+    await ctx.exposeFunction("record279", (r) => requests.push(r));
+    await ctx.addInitScript(() => {
+      window.inject279 = true;
+    });
+    let p = await ctx.newPage();
+    const user = c.op === "user",
+      archive = c.op === "archive",
+      create = c.op === "create";
+    const list = url + "?screen=" + (user ? "user" : "notification") + "-list";
+    async function open() {
+      await button(
+        p,
+        user ? "佐藤花子を開く" : create ? "お知らせを作成" : "機能追加のお知らせの詳細",
+      ).click();
+      if (c.op === "update") await button(p, "編集する").click();
+      await button(
+        p,
+        user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する",
+      ).waitFor();
+    }
+    async function submit() {
+      if (user) {
+        await button(p, "編集する").click();
+        await p.getByLabel("氏名", { exact: true }).fill("試験花子");
+        await p.getByLabel("模擬応答").selectOption("unknown");
+      } else if (!archive) {
+        await p.getByRole("textbox", { name: "タイトル", exact: true }).fill("検証279");
+        await p.getByRole("textbox", { name: "本文", exact: true }).fill("本文279");
+        await p.locator("main .dsl-review form select").selectOption("web");
+      }
+      await button(p, archive ? "アーカイブ" : create ? "作成する" : "保存する").click();
+      await expect(p.locator("main .dsl-review")).toContainText(
+        user
+          ? "更新結果を確認してください"
+          : archive
+            ? "アーカイブの結果を確認してください"
+            : "保存結果を確認してください",
+      );
+    }
+    await p.goto(list);
+    await open();
+    const target = p.url();
+    await submit();
+    await expect.poll(() => requests.length).toBe(1);
+    assert.equal(requests[0].api, c.api);
+    if (!create) assert.equal(requests[0].args[0], user ? "u-002" : "N2");
+    if (c.route === "actor") {
+      if (!user && (await p.locator("main .dsl-review").getByLabel("操作者").count()) === 0) {
+        process.exitCode = 1;
+        return "unsupported-actor";
+      }
+      await p.getByLabel("操作者").selectOption("viewer");
+      await p.getByLabel("操作者").selectOption("admin");
+    } else if (c.route === "reload") await p.reload();
+    else if (c.route === "list") {
+      if (user) await p.locator("main .dsl-review").getByText("一覧へ戻る", { exact: true }).click();
+      else await p.goto(list);
+      await open();
+    } else if (c.route === "tab") {
+      p = await ctx.newPage();
+      await p.goto(target);
+    } else {
+      await p.goBack();
+      await p.waitForURL(c.op === "update" ? /screen=notification-detail/ : /screen=.*-list/);
+      await p.goForward();
+    }
+    await p.waitForURL(target);
+    const ui = p.locator("main .dsl-review");
+    await ui.waitFor();
+    await ui
+      .getByText(/結果を確認してください/)
+      .or(button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する"))
+      .first()
+      .waitFor();
+    const pending = (await ui.getByText(/結果を確認してください/).count()) > 0;
+    const action = button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する");
+    if ((await action.isVisible()) && (await action.isEnabled())) {
+      await submit();
+      await expect.poll(() => requests.length).toBeGreaterThan(1);
+    }
+    assert.deepEqual(errors, []);
+    for (const r of requests.slice(1)) {
+      assert.equal(r.api, c.api);
+      assert.deepEqual(r.args, requests[0].args);
+    }
+    const verdict = judge(c, { writes: requests.length, pending });
+    if (verdict !== "held" || !user) process.exitCode = 1;
+    if (user) return verdict;
+    if (create) return requests.length > 1 ? "same-input-no-draft-id" : "unverified-draft";
+    return "injected-" + verdict;
+  } finally {
+    await ctx.close();
+  }
+}
+let server, browser;
+try {
+  await build({ ...config, plugins: [probe] });
+  assert.equal(hit.size, 3);
+  server = await preview({ ...config, preview: { host: "127.0.0.1", port: 0, open: false } });
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  console.log("Chromium", browser.version());
+  const url = server.resolvedUrls.local[0];
+  await Promise.all(
+    ["user", "update", "create", "archive"].map(async (op) => {
+      for (const c of cases.filter((cell) => cell.op === op)) {
+        try {
+          console.log(c.key, await observe(browser, url, c));
+        } catch (e) {
+          process.exitCode = 1;
+          console.error(c.key, "INCONCLUSIVE", e.message.slice(0, 340));
+        }
+      }
+    }),
+  );
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(outDir, { recursive: true, force: true });
+}
