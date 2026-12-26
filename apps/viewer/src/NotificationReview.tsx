@@ -1,3 +1,4 @@
+import { useNoticeOperation } from "./NoticeOperation";
 import { ViewerDesign } from "./viewer-design";
 import { closeReviewField, navigateScreen } from "./navigation";
 import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
@@ -67,23 +68,55 @@ export function NotificationReview({ ir }: { ir: ScreenIr }) {
   const [rows, setRows] = useState(readRows);
   const id = new URLSearchParams(location.search).get("notificationId");
   if (ir.name === "NotificationList") return <List ir={ir} rows={rows} />;
-  if (ir.name === "NotificationEdit" && id === null) return <Editor ir={ir} />;
+  return <NoticeSession ir={ir} id={id} rows={rows} setRows={setRows} />;
+}
+type Operation = ReturnType<typeof useNoticeOperation>;
+function NoticeSession({
+  ir,
+  id,
+  rows,
+  setRows,
+}: {
+  ir: ScreenIr;
+  id: string | null;
+  rows: Notice[];
+  setRows: (rows: Notice[]) => void;
+}) {
+  const operation = useNoticeOperation(id ?? (ir.name === "NotificationEdit" ? undefined : "N1"));
+  const [admin, setAdmin] = useState(true);
   const row = rows.find((r) => r.id === (id ?? "N1"));
-  if (!row)
-    return (
-      <p role="alert">
-        該当するお知らせがありません。<a href="?screen=notification-list">一覧へ戻る</a>
-      </p>
-    );
-  return ir.name === "NotificationEdit" ? (
-    <Editor ir={ir} row={row} />
-  ) : (
-    <Detail
-      key={row.status}
-      ir={ir}
-      row={row}
-      onArchived={(updated) => setRows(rows.map((item) => (item.id === updated.id ? updated : item)))}
-    />
+  return (
+    <>
+      {admin && (
+        <div key={operation.attempt}>
+          {ir.name === "NotificationEdit" && id === null ? (
+            <Editor ir={ir} operation={operation} />
+          ) : !row ? (
+            <p role="alert">
+              該当するお知らせがありません。<a href="?screen=notification-list">一覧へ戻る</a>
+            </p>
+          ) : ir.name === "NotificationEdit" ? (
+            <Editor ir={ir} row={row} operation={operation} />
+          ) : (
+            <Detail
+              key={row.status}
+              ir={ir}
+              row={row}
+              operation={operation}
+              onArchived={(updated) => setRows(rows.map((item) => (item.id === updated.id ? updated : item)))}
+            />
+          )}
+        </div>
+      )}
+      <label>
+        操作者
+        <select value={admin ? "admin" : "viewer"} onChange={(e) => setAdmin(e.target.value === "admin")}>
+          <option value="admin">管理者</option>
+          <option value="viewer">閲覧者</option>
+        </select>
+      </label>
+      {!admin && <p>閲覧者は変更できません。</p>}
+    </>
   );
 }
 function List({ ir, rows }: { ir: ScreenIr; rows: Notice[] }) {
@@ -197,10 +230,12 @@ function List({ ir, rows }: { ir: ScreenIr; rows: Notice[] }) {
 function Detail({
   ir,
   row,
+  operation,
   onArchived,
 }: {
   ir: ScreenIr;
   row: Notice;
+  operation: Operation;
   onArchived: (updated: Notice) => void;
 }) {
   const [rt] = useState(() => {
@@ -215,16 +250,21 @@ function Detail({
   function archive() {
     const output = rt?.send("archiveButton");
     if (!rt || !output || !output[0]) return;
+    if (operation.unknown) {
+      rt.reply(output[0].id, { kind: "unknown" });
+      return false;
+    }
     const data = { ...row, status: "archived" };
     try {
       persist(data);
     } catch {
       rt.reply(output[0].id, { kind: "failure" });
       setError("アーカイブに失敗しました");
-      return;
+      return true;
     }
     rt.reply(output[0].id, { kind: "success", result: { data } });
     onArchived(data);
+    return true;
   }
   return (
     <section aria-label="お知らせ詳細">
@@ -240,7 +280,14 @@ function Detail({
       >
         編集する
       </button>
-      {rt.read("archiveButton") !== undefined && <button onClick={archive}>アーカイブ</button>}
+      {rt.read("archiveButton") !== undefined && (
+        <button
+          disabled={operation.blocked}
+          onClick={(e) => operation.submit("archive", e.currentTarget, archive)}
+        >
+          アーカイブ
+        </button>
+      )}
       <button
         onClick={() => {
           if (rt.send("backButton")) go("list");
@@ -248,11 +295,12 @@ function Detail({
       >
         一覧へ戻る
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && !operation.blocked && <p role="alert">{error}</p>}
+      {operation.controls}
     </section>
   );
 }
-function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
+function Editor({ ir, row, operation }: { ir: ScreenIr; row?: Notice; operation: Operation }) {
   const [rt] = useState(() =>
     createCompiledRuntime(ir, {
       creating: !row,
@@ -276,12 +324,16 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
     const output = rt.send(row ? "saveButton" : "createSaveButton");
     if (!output || !output[0]) {
       setError("タイトル・本文・配信先と予約時の公開日時を確認してください");
-      return;
+      return true;
     }
     const request = output[0];
     try {
       const now = Date.now();
       const wire = notificationRequest(request, now);
+      if (operation.unknown) {
+        rt.reply(request.id, { kind: "unknown" });
+        return false;
+      }
       const { title, body, channel, publishAt } = wire.body;
       const data = {
         id: row?.id ?? crypto.randomUUID(),
@@ -299,6 +351,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
       setSnapshot(rt.snapshot());
       setError(e instanceof Error ? e.message : "保存に失敗しました");
     }
+    return true;
   }
   const { Layout, Fields, Preview } = useContext(ViewerDesign);
   const design = useContext(CurrentScreen);
@@ -333,10 +386,11 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
       editor={
         <section className="notice-editor" aria-label="お知らせ入力">
           <h2>{row ? "編集 · " + row.id : "新規作成"}</h2>
+          {operation.blocked && operation.controls}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              save();
+              operation.submit(row ? "update" : "create", e.currentTarget, save);
             }}
           >
             <Fields
@@ -344,6 +398,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 <label>
                   タイトル
                   <input
+                    disabled={operation.blocked}
                     required
                     maxLength={100}
                     value={String(d.subject)}
@@ -356,6 +411,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                   本文
                   <textarea
                     rows={4}
+                    disabled={operation.blocked}
                     required
                     maxLength={5000}
                     value={String(d.content)}
@@ -367,6 +423,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 <label>
                   配信先
                   <select
+                    disabled={operation.blocked}
                     value={String(d.destination)}
                     onChange={(e) => change("channel", e.currentTarget.value)}
                   >
@@ -379,7 +436,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 </label>
               }
               timing={
-                <fieldset>
+                <fieldset disabled={operation.blocked}>
                   <legend>
                     公開タイミング
                     {dateField && (
@@ -421,6 +478,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                       <input
                         type="datetime-local"
                         aria-describedby="date-guidance"
+                        disabled={operation.blocked}
                         required
                         value={d.date ? japan(String(d.date)) : ""}
                         onChange={(e) => {
@@ -442,12 +500,14 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 </fieldset>
               }
             />
-            {error && <p role="alert">{error}</p>}
+            {error && !operation.blocked && <p role="alert">{error}</p>}
             <div className="notice-actions">
-              <button type="button" onClick={() => change("previewButton")}>
+              <button type="button" disabled={operation.blocked} onClick={() => change("previewButton")}>
                 プレビュー
               </button>
-              <button type="submit">{row ? "保存する" : "作成する"}</button>
+              <button type="submit" disabled={operation.blocked}>
+                {row ? "保存する" : "作成する"}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -458,6 +518,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
               </button>
             </div>
           </form>
+          {!operation.blocked && operation.controls}
         </section>
       }
       side={

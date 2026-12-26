@@ -41,7 +41,7 @@ type State =
 // 'overview' か画面 id
 type Selection = "overview" | string;
 
-const targets = ["userId", "notificationId", "roleId"];
+const targets = ["userId", "notificationId", "draftId", "roleId"];
 const themes = ["system", "light", "dark", "dracula", "monokai"] as const;
 type Theme = (typeof themes)[number];
 
