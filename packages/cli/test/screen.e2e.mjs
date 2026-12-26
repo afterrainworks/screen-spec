@@ -1,3 +1,4 @@
+import "../../../experiments/phase7/admin-recovery/contract.node-test.mjs";
 import "../../../experiments/phase7/recovery.node-test.mjs";
 import "../../../experiments/m36-fields/rules.node-test.mjs";
 import "../../../experiments/phase7/navigation.node-test.mjs";
