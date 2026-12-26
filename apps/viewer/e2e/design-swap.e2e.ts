@@ -32,6 +32,8 @@ test("インスペクター単体の差し替えで判定と操作を変えな�
       await page.locator("#date-origin").click();
       const pane = page.getByRole("region", { name: "公開日時の項目定義" });
       const evidence = pane.getByRole("region", { name: "操作時の入力条件" });
+      await expect(pane.locator(".current-input")).toContainText("公開日時が必要なため作成不可");
+      expect((await pane.innerText()).match(/静的定義/g)).toHaveLength(1);
       await expect(evidence.locator("dt")).toHaveCount(4);
       await expect(pane).toContainText("deliveryTiming");
       await expect(pane).toContainText("minDate");

@@ -32,7 +32,7 @@ function current({ ir, values }: Observation) {
   try {
     const wire = notificationRequest(requests[0], now);
     if (wire.method !== (creating ? "POST" : "PUT")) return;
-    return { input, reason: prefix + operation + "要求を作成できます（送信前の模擬判定）。" };
+    return { input, reason: prefix + operation + "できます（送信前の模擬判定）。" };
   } catch (error) {
     return {
       input,
@@ -59,12 +59,12 @@ export default function DateInspector({
         <strong>{result?.reason ?? "操作可否は未確認です。"}</strong>
         <p>
           静的定義は{optional ? "任意" : "必須"}
-          {values.timing === "scheduled" && optional ? "。日時指定時は必須です。" : null}
+          {optional ? "。予約時は必須です。" : null}
         </p>
       </section>
       <Inspector
         definition={optional ? "任意" : "必須"}
-        evidence={<InputEvidence id={screen.id} field={field.key} optional={optional} />}
+        evidence={<InputEvidence examplesOnly id={screen.id} field={field.key} optional={optional} />}
         condition={field.visibleWhen}
         constraints={field.validations.map((v) =>
           [v.rule, v.value, v.message].filter((x) => x !== undefined).join(" "),

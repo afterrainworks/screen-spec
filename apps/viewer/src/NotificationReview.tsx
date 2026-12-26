@@ -380,37 +380,41 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
               }
               timing={
                 <fieldset>
-                  <legend>公開タイミング</legend>
-                  {dateField && (
-                    <button
-                      ref={origin}
-                      id="date-origin"
-                      type="button"
-                      aria-expanded={inspecting}
-                      onClick={() => {
-                        if (inspecting) {
-                          closeInspector();
-                          return;
-                        }
-                        const url = new URL(location.href);
-                        url.searchParams.set("inspect", dateField.key);
-                        navigateScreen(url.href, true);
-                      }}
-                    >
-                      項目定義
-                    </button>
-                  )}
-                  {["now", "scheduled"].map((t) => (
-                    <label key={t}>
-                      <input
-                        type="radio"
-                        name="timing"
-                        checked={d.timing === t}
-                        onChange={() => change("deliveryTiming", t)}
-                      />
-                      {t === "now" ? "保存後すぐに公開" : "日時を指定して公開"}
-                    </label>
-                  ))}
+                  <legend>
+                    公開タイミング
+                    {dateField && (
+                      <button
+                        ref={origin}
+                        id="date-origin"
+                        type="button"
+                        aria-expanded={inspecting}
+                        onClick={() => {
+                          if (inspecting) {
+                            closeInspector();
+                            return;
+                          }
+                          const url = new URL(location.href);
+                          url.searchParams.set("inspect", dateField.key);
+                          navigateScreen(url.href, true);
+                        }}
+                      >
+                        項目定義
+                      </button>
+                    )}
+                  </legend>
+                  <div className="timing-options">
+                    {["now", "scheduled"].map((t) => (
+                      <label key={t}>
+                        <input
+                          type="radio"
+                          name="timing"
+                          checked={d.timing === t}
+                          onChange={() => change("deliveryTiming", t)}
+                        />
+                        {t === "now" ? "保存後すぐに公開" : "日時を指定して公開"}
+                      </label>
+                    ))}
+                  </div>
                   {d.timing === "scheduled" && (
                     <label>
                       公開日時（日本時間）
@@ -465,10 +469,12 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
               if (e.key === "Escape") closeInspector();
             }}
           >
-            <button type="button" ref={closeButton} id="date-close" onClick={closeInspector}>
-              閉じる
-            </button>
-            <h2>{dateField.label}</h2>
+            <div className="inspector-title">
+              <h2>{dateField.label}</h2>
+              <button type="button" ref={closeButton} id="date-close" onClick={closeInspector}>
+                閉じる
+              </button>
+            </div>
             <code>
               {dateField.key} · {dateField.type}
             </code>

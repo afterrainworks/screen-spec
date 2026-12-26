@@ -1,4 +1,4 @@
-import { createContext, type ComponentType, type ReactNode } from "react";
+import { useRef, createContext, type ComponentType, type ReactNode } from "react";
 
 type Row = { id: string; name: string; group?: string; route?: string; count: number };
 type DirectoryProps = {
@@ -7,6 +7,7 @@ type DirectoryProps = {
   query: string;
   problems: boolean;
   onReset: () => void;
+  onToggleProblems: () => void;
   group: string;
   onSearch: (value: string) => void;
   onGroup: (value: string) => void;
@@ -56,11 +57,8 @@ const standard: Design = {
       </article>
     </section>
   ),
-  Inspector: ({ definition, evidence, condition, constraints, apis }) => (
+  Inspector: ({ evidence, condition, constraints, apis }) => (
     <>
-      <p>
-        静的定義　<strong>{definition}</strong>
-      </p>
       {evidence}
       {condition && (
         <>
@@ -104,15 +102,22 @@ function StandardDirectory({
   query,
   problems,
   onReset,
+  onToggleProblems,
   onSearch,
   onGroup,
   onOpen,
   onProblems,
 }: DirectoryProps) {
+  const input = useRef<HTMLInputElement>(null);
+  function clear() {
+    onReset();
+    input.current?.focus();
+  }
   return (
     <>
       <div className="directory-filter">
         <input
+          ref={input}
           type="search"
           value={query}
           onChange={(e) => onSearch(e.target.value)}
@@ -122,7 +127,7 @@ function StandardDirectory({
             if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === "Escape") {
               e.preventDefault();
-              onReset();
+              clear();
             }
             if (e.key === "Enter" && query.trim() && rows[0]) {
               const origin = document.getElementById("directory-screen-" + rows[0].id);
@@ -137,9 +142,11 @@ function StandardDirectory({
             <option key={g}>{g}</option>
           ))}
         </select>
-        {problems && <span>問題のある画面のみ</span>}
+        <button type="button" aria-pressed={problems} onClick={onToggleProblems}>
+          問題のある画面
+        </button>
         {(group || query || problems) && (
-          <button className="link" onClick={onReset}>
+          <button className="link" onClick={clear}>
             一覧の絞り込みを解除
           </button>
         )}

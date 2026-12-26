@@ -60,9 +60,9 @@ test("再読込時の解除漏れと文言だけの変更を同じ入力で比�
 
 test("検索から検証・再生・定義を往復し共有先には結果を残さない", async ({ page, context }) => {
   await page.goto("/");
-  const search = page.getByRole("searchbox", { name: "画面を検索" });
+  const search = page.getByRole("searchbox");
   await search.fill("存在しない画面");
-  await press(page, "画面検索を解除");
+  await press(page, "一覧の絞り込みを解除");
   await search.fill("CSV取り込み");
   await search.press("Enter");
   await expect(page).toHaveURL(/screen=yabane-exchange/);
