@@ -101,3 +101,20 @@ test("更新記録を確保できなければ模擬保存しない", async ({ pa
   await expect(ui.getByRole("alert")).toContainText("保存できません");
   await expect(page).toHaveURL(/userId=u-002/);
 });
+test("確認待ちの記録を削除しても別URLで同じ操作を再送しない", async ({ page, context }) => {
+  await page.goto("/index.html?screen=user-edit&userId=u-002");
+  const ui = page.locator(".dsl-review");
+  await ui.getByRole("button", { name: "編集する" }).click();
+  await ui.getByLabel("模擬応答").selectOption("unknown");
+  await ui.getByRole("button", { name: "保存する" }).click();
+  await expect(ui.getByRole("status")).toContainText("更新結果を確認");
+  await page.evaluate(() => localStorage.clear());
+  const other = await context.newPage();
+  await other.goto("/?screen=user-edit&userId=u-002");
+  const second = other.locator(".dsl-review");
+  await expect(second.getByRole("status")).toContainText("更新結果を確認");
+  await expect(second.getByRole("button", { name: "編集する" })).toBeDisabled();
+  await second.getByText("模擬照会で結果を確認").click();
+  await second.getByRole("button", { name: /確定失敗/ }).click();
+  await expect(ui.getByRole("button", { name: "編集する" })).toBeEnabled();
+});

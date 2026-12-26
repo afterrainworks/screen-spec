@@ -151,6 +151,7 @@ type EditProps = Sample & { user: User };
 function Edit(props: EditProps) {
   const [actor, setActor] = useState("admin");
   const update = useUserUpdate(props.user.id);
+  if (update.pending === "checking") return <p role="status">更新記録を確認しています。</p>;
   return (
     <EditSession key={update.pending ?? "ready"} {...props} {...update} actor={actor} setActor={setActor} />
   );
