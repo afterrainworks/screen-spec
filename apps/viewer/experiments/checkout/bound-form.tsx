@@ -33,6 +33,7 @@ function checkout(ir: ScreenIr, limit: number) {
       next: !error && rt.available(links.next.id),
       submit: !error && rt.available(links.submit.id),
       retry: !error && rt.available("CartBody.retry"),
+      quantityVisible: rt.visible(links.quantity.id, [item[links.quantity.key]]),
       priced: rt.visible(links.agreed.id),
     };
   }
@@ -105,6 +106,7 @@ function Form({ store }: { store: Store }) {
     >
       <input
         aria-label="数量"
+        hidden={!useValue(store, "quantityVisible")}
         disabled={!ready}
         inputMode="numeric"
         value={raw}
