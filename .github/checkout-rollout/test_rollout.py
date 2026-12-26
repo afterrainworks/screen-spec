@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from rollout import collect, STEPS, assess, summarize, measure, pages
 
@@ -105,6 +106,18 @@ class Test(unittest.TestCase):
         self.assertIn('反転', summarize(result))
         self.assertEqual(result['rows'][0][2][1]['seconds'], [2, 20, 5, 40])
         self.assertIn('未観測', summarize(collect(get, lambda _: b'M40.1 verdict unknown')))
+
+        def unavailable(_):
+            raise subprocess.CalledProcessError(1, 'gh')
+
+        report = summarize(collect(get, unavailable))
+        self.assertIn('ログ未取得', report)
+        self.assertIn('必須未観測', report)
+
+        # A revision pin failure never ran the comparison. No log can make it pass.
+        job['steps'][0]['conclusion'] = 'skipped'
+        report = summarize(collect(get, lambda _: self.fail('unexpected log request')))
+        self.assertIn('必須未観測', report)
 
     def test_superseded_sha_without_links(self):
         p = pr(1)
