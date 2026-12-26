@@ -1,6 +1,7 @@
 // Black-box check of a locally served, unmodified Viewer. Isolated contexts only.
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
+import { clearOrigin } from "./clear-origin.mjs";
 import { cases } from "./expectations.mjs";
 const root = new URL(process.argv[2]);
 assert.equal(root.hostname, "127.0.0.1");
@@ -11,6 +12,31 @@ const edit = (p) => btn(p, "編集する");
 const target = new URL("?screen=user-edit&userId=u-002", root).href;
 const key = "screen-spec:user-update:v1:" + root.pathname + ":u-002";
 const token = (p) => p.evaluate((k) => localStorage.getItem(k), key);
+// Observe the existing ledger without provisioning a missing database.
+async function stored(p) {
+  return p.evaluate(
+    (k) =>
+      new Promise((resolve, reject) => {
+        const r = indexedDB.open("screen-spec:viewer-updates");
+        r.onupgradeneeded = () => r.transaction.abort();
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const db = r.result;
+          try {
+            const tx = db.transaction("pending", "readonly");
+            const q = tx.objectStore("pending").get(k);
+            tx.oncomplete = () => resolve(q.result);
+            tx.onabort = () => reject(tx.error);
+          } catch (error) {
+            reject(error);
+          } finally {
+            db.close();
+          }
+        };
+      }),
+    key,
+  );
+}
 async function prepare(p) {
   await edit(p).click();
   await p.getByLabel("氏名", { exact: true }).fill("試験花子");
@@ -56,6 +82,28 @@ async function trial(width, route) {
     await pending(a);
     const first = await token(a);
     assert.match(first, /^[a-f0-9-]{36}$/);
+    assert.equal(await stored(a), first);
+    if (route === "erase") {
+      p = await clearOrigin(a);
+      await p.goto(target);
+      await expect(ui(p)).toContainText("対象 u-002");
+      await edit(p).waitFor();
+      if (await edit(p).isEnabled()) {
+        await prepare(p);
+        await btn(p, "保存する").click();
+        await pending(p);
+        const next = await stored(p);
+        assert.match(next, /^[a-f0-9-]{36}$/);
+        assert.notEqual(next, first);
+        assert.equal(await token(p), next);
+        assert.deepEqual(errors, []);
+        return "repeat";
+      }
+      await pending(p);
+      assert.equal(await stored(p), first);
+      assert.deepEqual(errors, []);
+      return "restored";
+    }
     if (route === "actor") {
       const actor = ui(a).getByLabel("操作者");
       await actor.selectOption("viewer");
@@ -78,10 +126,12 @@ async function trial(width, route) {
       await btn(a, /確定失敗/).click();
       await expect(edit(a)).toBeEnabled();
       assert.equal(await token(a), null);
+      assert.equal(await stored(a), undefined);
       await prepare(a);
       await btn(a, "保存する").click();
       await pending(a);
       assert.notEqual(await token(a), first);
+      assert.equal(await stored(a), await token(a));
     } else if (route === "other") {
       p = await ctx.newPage();
       await p.goto(target.replace("u-002", "u-001"));
@@ -97,6 +147,7 @@ async function trial(width, route) {
     } else if (route === "loss" || route === "alias") {
       if (route === "loss") {
         await a.evaluate((k) => localStorage.removeItem(k), key);
+        assert.equal(await token(a), null);
         await a.reload();
       } else {
         p = await ctx.newPage();
@@ -117,7 +168,11 @@ async function trial(width, route) {
     }
     await pending(p);
     await expect.poll(() => claims.length).toBe(route === "failure" ? 2 : 1);
-    if (route !== "failure") assert.equal(await token(p), first);
+    if (route !== "failure") {
+      assert.equal(await stored(p), first);
+      const cache = await token(p);
+      if (route !== "loss" || cache !== null) assert.equal(cache, first);
+    }
     assert.deepEqual(errors, []);
     return route === "failure" ? "new-operation" : "held";
   } finally {
@@ -130,7 +185,9 @@ try {
   await Promise.all(
     [1280, 320].map(async (width) => {
       const routes = base.filter((c) => c.width === width).map((c) => c.route);
-      for (const route of [...routes, "other", "failure", "corrupt", "race", "loss", "alias"]) {
+      for (const route of process.argv.includes("--erase")
+        ? ["erase"]
+        : [...routes, "other", "failure", "corrupt", "race", "loss", "alias"]) {
         try {
           const result = await trial(width, route);
           console.log(width, route, result);
