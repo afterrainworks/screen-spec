@@ -1,3 +1,4 @@
+import { useUserUpdate } from "./useUserUpdate";
 import { navigateScreen } from "./navigation";
 import { useState } from "react";
 import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
@@ -35,7 +36,7 @@ export function UserReview({ screen }: { screen: Sample }) {
         対象ユーザーが見つかりません。<a href={listUrl}>一覧へ戻る</a>
       </p>
     );
-  return <Edit {...sample} user={user} />;
+  return <Edit key={user.id} {...sample} user={user} />;
 }
 function List({ ir, users, options }: Sample) {
   const [rt] = useState(() => {
@@ -146,9 +147,26 @@ function List({ ir, users, options }: Sample) {
     </section>
   );
 }
-function Edit({ ir, user, users, options }: Sample & { user: User }) {
+type EditProps = Sample & { user: User };
+function Edit(props: EditProps) {
   const [actor, setActor] = useState("admin");
-  const [session] = useState(() => editSession(createCompiledRuntime, ir, user, "admin"));
+  const update = useUserUpdate(props.user.id);
+  return (
+    <EditSession key={update.pending ?? "ready"} {...props} {...update} actor={actor} setActor={setActor} />
+  );
+}
+function EditSession({
+  ir,
+  user,
+  users,
+  options,
+  actor,
+  setActor,
+  pending,
+  submit,
+  confirmFailure,
+}: EditProps & ReturnType<typeof useUserUpdate> & { actor: string; setActor: (actor: string) => void }) {
+  const [session] = useState(() => editSession(createCompiledRuntime, ir, user, actor));
   const [snapshot, refresh] = useState(() => session.snapshot());
   const [response, setResponse] = useState("success");
   const { state, data } = snapshot;
@@ -184,6 +202,7 @@ function Edit({ ir, user, users, options }: Sample & { user: User }) {
         );
     }
     refresh(session.snapshot());
+    return Boolean(out && out[0] && response === "unknown");
   }
   return (
     <section aria-label="ユーザー編集">
@@ -208,86 +227,116 @@ function Edit({ ir, user, users, options }: Sample & { user: User }) {
       <p>
         対象 {user.id} · {user.name} · {user.email} · {user.role}
       </p>
-      {state === "viewing" && (
-        <button disabled={!data.canEdit || user.role === "viewer"} onClick={() => send("editButton")}>
-          編集する
-        </button>
-      )}
-      {state === "editing" && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send("submitButton");
-          }}
-        >
-          <label>
-            氏名
-            <input
-              required
-              maxLength={50}
-              disabled={!data.canChangeName}
-              value={String(data.fullName)}
-              onChange={(e) => send("name", e.currentTarget.value)}
-            />
-          </label>
-          <label>
-            メールアドレス
-            <input
-              type="email"
-              required
-              disabled={!data.canChangeEmail}
-              value={String(data.address)}
-              onChange={(e) => send("email", e.currentTarget.value)}
-            />
-          </label>
-          <label>
-            ロール
-            <select
-              aria-label="対象ユーザーのロール"
-              disabled={session.read("role") === undefined}
-              value={String(data.assignedRole)}
-              onChange={(e) => send("role", e.currentTarget.value)}
-            >
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {session.read("altEmail") !== undefined && (
-            <label>
-              予備メールアドレス（送信対象外）
-              <input
-                type="email"
-                value={String(data.alternate)}
-                onChange={(e) => send("altEmail", e.currentTarget.value)}
-              />
-            </label>
+      {pending ? (
+        <div>
+          {pending === "blocked" ? (
+            <p role="alert">
+              更新記録を確認できないため保存できません。ブラウザの保存設定を確認してください。
+            </p>
+          ) : (
+            <>
+              <button disabled aria-describedby="user-update-status">
+                編集する
+              </button>
+              <p id="user-update-status" role="status" tabIndex={0}>
+                再度保存せず、更新結果を確認してください。照会できない場合は管理者に確認してください。
+              </p>
+              {Boolean(data.canSubmit) && (
+                <details>
+                  <summary>模擬照会で結果を確認</summary>
+                  <p>
+                    未反映や照会失敗の場合は確認待ちを続けます。今後も実行されないと確定した場合のみ、再入力できます。
+                  </p>
+                  <button onClick={confirmFailure}>確定失敗を模擬して編集に戻る</button>
+                </details>
+              )}
+            </>
           )}
-          <label>
-            模擬応答
-            <select value={response} onChange={(e) => setResponse(e.currentTarget.value)}>
-              <option value="success">成功</option>
-              <option value="validation">入力エラー</option>
-              <option value="failure">失敗</option>
-              <option value="unknown">結果不明</option>
-            </select>
-          </label>
-          <button disabled={!data.canSubmit}>保存する</button>
-          <button
-            type="button"
-            onClick={() => {
-              send("cancelButton");
-            }}
-          >
-            キャンセル
-          </button>
-        </form>
-      )}
-      {snapshot.messages.length > 0 && <p role="status">{snapshot.messages.at(-1)}</p>}
-      {state === "error" && Boolean(data.canRetry) && (
-        <button onClick={() => send("retryButton")}>再試行</button>
+        </div>
+      ) : (
+        <>
+          {state === "viewing" && (
+            <button disabled={!data.canEdit || user.role === "viewer"} onClick={() => send("editButton")}>
+              編集する
+            </button>
+          )}
+          {state === "editing" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(e.currentTarget, () => send("submitButton"));
+              }}
+            >
+              <label>
+                氏名
+                <input
+                  required
+                  maxLength={50}
+                  disabled={!data.canChangeName}
+                  value={String(data.fullName)}
+                  onChange={(e) => send("name", e.currentTarget.value)}
+                />
+              </label>
+              <label>
+                メールアドレス
+                <input
+                  type="email"
+                  required
+                  disabled={!data.canChangeEmail}
+                  value={String(data.address)}
+                  onChange={(e) => send("email", e.currentTarget.value)}
+                />
+              </label>
+              <label>
+                ロール
+                <select
+                  aria-label="対象ユーザーのロール"
+                  disabled={session.read("role") === undefined}
+                  value={String(data.assignedRole)}
+                  onChange={(e) => send("role", e.currentTarget.value)}
+                >
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {session.read("altEmail") !== undefined && (
+                <label>
+                  予備メールアドレス（送信対象外）
+                  <input
+                    type="email"
+                    value={String(data.alternate)}
+                    onChange={(e) => send("altEmail", e.currentTarget.value)}
+                  />
+                </label>
+              )}
+              <label>
+                模擬応答
+                <select value={response} onChange={(e) => setResponse(e.currentTarget.value)}>
+                  <option value="success">成功</option>
+                  <option value="validation">入力エラー</option>
+                  <option value="failure">失敗</option>
+                  <option value="unknown">結果不明</option>
+                </select>
+              </label>
+              <button disabled={!data.canSubmit}>保存する</button>
+              <button
+                type="button"
+                onClick={() => {
+                  send("cancelButton");
+                }}
+              >
+                キャンセル
+              </button>
+            </form>
+          )}
+          {snapshot.messages.length > 0 && <p role="status">{snapshot.messages.at(-1)}</p>}
+          {state === "error" && Boolean(data.canRetry) && (
+            <button onClick={() => send("retryButton")}>再試行</button>
+          )}
+        </>
       )}
       <a href={listUrl}>一覧へ戻る</a>
     </section>
