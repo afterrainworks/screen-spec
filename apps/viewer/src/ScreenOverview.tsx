@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { ReviewContext } from "./dsl-directory";
 import { DiagnosticList } from "./DiagnosticList";
 import type { ScreenView } from "./screen-view";
 import { activation, displayValueOf } from "./overview-model";
@@ -12,6 +14,9 @@ interface Props {
 }
 
 export function ScreenOverview({ screen, onField, onEvent, onApi, onTab }: Props) {
+  const review = useContext(ReviewContext);
+  const views =
+    review?.id === screen.id && review.kind !== "weekly" && review.kind !== "csv" ? review.ir.views : [];
   const states = new Map(screen.stateMachine?.states.map((s) => [s.key, s.name || s.key]));
   const first = screen.stateMachine?.states.find((s) => s.initial);
   const fields = new Map(screen.fields.map((f) => [f.key, f]));
@@ -114,7 +119,10 @@ export function ScreenOverview({ screen, onField, onEvent, onApi, onTab }: Props
           {!screen.events.length && <p className="muted">操作の定義はありません。</p>}
           {screen.events.map((e) => {
             const target = e.target ? fields.get(e.target) : undefined;
-            const action = target?.text || target?.label || e.trigger;
+            const labels = views.filter(
+              (view) => "click" in view && view.click?.name === e.key && (!e.target || e.target === view.id),
+            );
+            const action = (labels.length === 1 && labels[0].label) || target?.text || target?.label;
             const dest = e.branches.length
               ? e.branches.length + "分岐"
               : e.to

@@ -355,6 +355,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 <label>
                   本文
                   <textarea
+                    rows={4}
                     required
                     maxLength={5000}
                     value={String(d.content)}

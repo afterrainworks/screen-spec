@@ -448,18 +448,16 @@ export function App() {
           {selectedEntry?.dsl && current && !editing && (
             <div className="review-switch">
               <span>
-                {selectedEntry.group} / {selectedEntry.name}
+                {selectedEntry.name} · {selectedEntry.group}
               </span>
               <div role="group" aria-label="表示モード">
                 {showDsl ? (
                   <strong aria-current="true">操作を試す</strong>
                 ) : (
-                  <button onClick={() => selectScreen(selected)}>DSLで操作を確認</button>
+                  <button onClick={() => selectScreen(selected)}>操作を試す</button>
                 )}
                 {showDsl ? (
-                  <button onClick={() => selectScreen(selected, undefined, "overview")}>
-                    設計詳細を開く
-                  </button>
+                  <button onClick={() => selectScreen(selected, undefined, "overview")}>設計を見る</button>
                 ) : (
                   <strong aria-current="true">設計を見る</strong>
                 )}

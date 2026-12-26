@@ -25,3 +25,14 @@ test("一覧とナビの検索対象を統一し、変換確定のEnterでは開
   await page.getByText("一覧の絞り込みを解除").click();
   await expect(page.locator(".directory tbody tr")).toHaveCount(11);
 });
+test("操作の出典を確認して下書きに戻る", async ({ page }) => {
+  await page.goto("/?screen=notification-edit");
+  const body = page.getByRole("textbox", { name: "本文", exact: true });
+  await body.fill("一行目\n二行目\n三行目\n四行目");
+  await page.getByRole("button", { name: "設計を見る", exact: true }).click({ timeout: 2500 });
+  await expect(page.locator("#overview-event-create")).toContainText("作成する");
+  await expect(page.locator("#overview-event-closePreview")).toContainText("閉じる");
+  await page.getByRole("button", { name: "操作を試す", exact: true }).click();
+  await expect(body).toHaveValue(/四行目/);
+  expect(await body.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBeTruthy();
+});
