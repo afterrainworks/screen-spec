@@ -26,6 +26,17 @@ export function restoredFilters(): FieldFilters | undefined {
   return visits.get(current)?.filters;
 }
 
+type DirectoryFilters = { query: string; group: string; problems: boolean; collapsed: string[] };
+let directoryFilters: DirectoryFilters | undefined;
+export function trackDirectory(value: DirectoryFilters) {
+  directoryFilters = value;
+  return () => {
+    directoryFilters = undefined;
+  };
+}
+export function restoredDirectory() {
+  return visits.get(current)?.directoryFilters;
+}
 function capture() {
   const active = document.activeElement;
   let focus = "";
@@ -46,7 +57,7 @@ function capture() {
     document.querySelectorAll(scrollAreas),
     (element) => [element.scrollLeft, element.scrollTop] as const,
   );
-  return { filters, focus, child, offsets, x: window.scrollX, y: window.scrollY };
+  return { directoryFilters, filters, focus, child, offsets, x: window.scrollX, y: window.scrollY };
 }
 
 function remember() {

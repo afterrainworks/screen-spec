@@ -12,7 +12,7 @@ import {
 } from "./dsl-directory";
 import { useScreen } from "../experiments/dsl-review/project";
 import { DiagnosticList } from "./DiagnosticList";
-import { installNavigation, pushLocation } from "./navigation";
+import { installNavigation, pushLocation, trackDirectory, restoredDirectory } from "./navigation";
 import {
   lazy,
   Suspense,
@@ -87,7 +87,7 @@ export function App() {
   const [editing, setEditing] = useState(
     () => new URLSearchParams(window.location.search).get("mode") === "edit",
   );
-  const [tableQuery, setTableQuery] = useState("");
+  const [collapsed, setCollapsed] = useState<string[]>([]);
   const [tableGroup, setTableGroup] = useState("");
   const [graphOpen, setGraphOpen] = useState(false);
   const lastInput = useRef<HTMLElement | null>(null);
@@ -99,12 +99,22 @@ export function App() {
     localStorage.setItem("screen-spec-sidebar-collapsed", String(next));
   };
 
+  useLayoutEffect(
+    () => trackDirectory({ query: navFilter, group: tableGroup, problems, collapsed }),
+    [navFilter, tableGroup, problems, collapsed],
+  );
+  const entries = useMemo(
+    () => (state.status === "ready" ? directory(state.screens, state.project) : []),
+    [state],
+  );
   const selectScreen = (selection: Selection, field?: string, section?: string, reference?: string) => {
     if (selection === selected && !field && !editing && !section && !legacy) {
       setNavOpen(false);
       mainRef.current?.focus();
       return;
     }
+    const group = entries.find((entry) => entry.id === selection)?.group ?? "その他";
+    if (collapsed.includes(group)) setCollapsed(collapsed.filter((g) => g !== group));
     setSelected(selection);
     setLegacy(Boolean(field || section));
     setEditing(false);
@@ -154,6 +164,13 @@ export function App() {
     () =>
       installNavigation(() => {
         const params = new URLSearchParams(location.search);
+        const saved = restoredDirectory();
+        if (saved) {
+          setNavFilter(saved.query);
+          setTableGroup(saved.group);
+          setProblems(saved.problems);
+          setCollapsed(saved.collapsed);
+        }
         setQuery(location.search);
         setLegacy(legacyLocation());
         setEditing(params.get("mode") === "edit");
@@ -180,10 +197,6 @@ export function App() {
     };
   }, []);
 
-  const entries = useMemo(
-    () => (state.status === "ready" ? directory(state.screens, state.project) : []),
-    [state],
-  );
   if (state.status === "loading") {
     return (
       <main className="page">
@@ -206,25 +219,23 @@ export function App() {
 
   const showDsl = selectedEntry?.dsl && (!current || editing || !legacy);
   const nq = navFilter.trim().toLowerCase();
-  const matched = nq
-    ? entries.filter(
-        (s) =>
-          s.id.toLowerCase().includes(nq) ||
-          s.name.toLowerCase().includes(nq) ||
-          s.group?.toLowerCase().includes(nq),
-      )
-    : entries;
   const mixedSources = entries.some((s) => !s.dsl) && entries.some((s) => s.dsl);
   const overview = !showDsl && !current;
-  const tableRows = overview
-    ? entries.filter(
-        (s) =>
-          (!tableGroup || (s.group ?? "その他") === tableGroup) &&
-          [s.name, s.id, s.route].some((value) =>
-            value?.toLowerCase().includes(tableQuery.trim().toLowerCase()),
-          ),
-      )
-    : [];
+  const groupFilter = overview ? tableGroup : "";
+  const navScreens = entries.filter(
+    (s) =>
+      (!problems || s.diagnostics.length > 0) &&
+      (!groupFilter || (s.group ?? "その他") === groupFilter) &&
+      (!nq ||
+        [s.id, s.name, s.group ?? "その他", s.route, s.id.startsWith("role-") ? "ロール" : undefined].some(
+          (value) => value?.toLowerCase().includes(nq),
+        )),
+  );
+  const resetFilters = () => {
+    setNavFilter("");
+    setTableGroup("");
+    setProblems(false);
+  };
   const crossWarnings = overview
     ? [
         ...projectDiagnostics(screens, state.projectTestData, state.project),
@@ -232,10 +243,9 @@ export function App() {
       ]
     : [];
   const diagnostics = entries.reduce((sum, s) => sum + s.diagnostics.length, 0);
-  const navScreens = problems ? matched.filter((s) => s.diagnostics.length) : matched;
+
   const clearSearch = () => {
-    setNavFilter("");
-    setProblems(false);
+    resetFilters();
     search.current?.focus();
   };
   const navGroups = [
@@ -302,7 +312,7 @@ export function App() {
                 return;
               if (event.key === "Escape") {
                 event.preventDefault();
-                if (navFilter || problems) clearSearch();
+                if (navFilter || problems || groupFilter) clearSearch();
                 else if (navOpen) {
                   setNavOpen(false);
                   document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
@@ -335,7 +345,7 @@ export function App() {
               id="screen-search"
               ref={search}
               aria-describedby="explorer-help"
-              placeholder="画面名・ID・グループ"
+              placeholder="画面名・ID・グループ・経路"
               aria-label="画面を検索"
               value={navFilter}
               onChange={(e) => setNavFilter(e.target.value)}
@@ -344,13 +354,15 @@ export function App() {
               <button type="button" aria-pressed={problems} onClick={() => setProblems(!problems)}>
                 問題のある画面
               </button>
-              {navFilter || problems ? (
+              {navFilter || problems || groupFilter ? (
                 <button type="button" aria-label="画面検索を解除" onClick={clearSearch}>
                   解除
                 </button>
               ) : null}
             </div>
             <p id="explorer-help" className="explorer-hint" role="status">
+              {groupFilter && groupFilter + " · "}
+              {problems && "問題あり · "}
               {navScreens.length}件　↑↓ 選択・Enter 開く
             </p>
             <ul className="nav">
@@ -363,41 +375,54 @@ export function App() {
                   画面一覧
                 </button>
               </li>
-              {navGroups.map(([group, groupScreens]) => (
-                <li className="nav-group" key={group}>
-                  <p className="nav-group-label">
-                    {group}
-                    <span>{groupScreens.length}</span>
-                  </p>
-                  <ul>
-                    {groupScreens.map((s) => (
-                      <li key={s.id}>
-                        <button
-                          data-nav-id={s.id}
-                          className={selected === s.id ? "nav-item active" : "nav-item"}
-                          aria-current={selected === s.id ? "page" : undefined}
-                          onClick={() => selectScreen(s.id)}
-                        >
-                          {s.name || s.id}
-                          {mixedSources && s.dsl && (
-                            <span className="badge" aria-hidden="true">
-                              {" "}
-                              DSL
-                            </span>
-                          )}
-                          {problems ? (
-                            <span className="explorer-diagnostics">
-                              エラー {s.issueCount}・警告 {s.warnings.length}
-                            </span>
-                          ) : !s.valid ? (
-                            <span className="badge badge-ng nav-badge">エラー {s.issueCount}</span>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
+              {navGroups.map(([group, groupScreens]) => {
+                const expanded = Boolean(nq || problems || groupFilter || !collapsed.includes(group));
+                return (
+                  <li className="nav-group" key={group}>
+                    <button
+                      type="button"
+                      className="nav-group-label"
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setCollapsed(expanded ? [...collapsed, group] : collapsed.filter((g) => g !== group))
+                      }
+                      disabled={Boolean(nq || problems || groupFilter)}
+                    >
+                      {group}
+                      <span>{groupScreens.length}</span>
+                    </button>
+                    {expanded && (
+                      <ul>
+                        {groupScreens.map((s) => (
+                          <li key={s.id}>
+                            <button
+                              data-nav-id={s.id}
+                              className={selected === s.id ? "nav-item active" : "nav-item"}
+                              aria-current={selected === s.id ? "page" : undefined}
+                              onClick={() => selectScreen(s.id)}
+                            >
+                              {s.name || s.id}
+                              {mixedSources && s.dsl && (
+                                <span className="badge" aria-hidden="true">
+                                  {" "}
+                                  DSL
+                                </span>
+                              )}
+                              {problems ? (
+                                <span className="explorer-diagnostics">
+                                  エラー {s.issueCount}・警告 {s.warnings.length}
+                                </span>
+                              ) : !s.valid ? (
+                                <span className="badge badge-ng nav-badge">エラー {s.issueCount}</span>
+                              ) : null}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {navScreens.length === 0 ? (
               <p className="empty" role="status">
@@ -518,7 +543,7 @@ export function App() {
                 </section>
               )}
               <Directory
-                rows={tableRows.map(({ id, name, group, route, diagnostics }) => ({
+                rows={navScreens.map(({ id, name, group, route, diagnostics }) => ({
                   id,
                   name,
                   group,
@@ -527,9 +552,11 @@ export function App() {
                 }))}
                 groups={[...new Set(entries.map((s) => s.group ?? "その他"))]}
                 group={tableGroup}
-                query={tableQuery}
+                query={navFilter}
+                problems={problems}
+                onReset={resetFilters}
                 onGroup={setTableGroup}
-                onSearch={setTableQuery}
+                onSearch={setNavFilter}
                 onOpen={selectScreen}
                 onProblems={(id) => selectScreen(id, undefined, "problems")}
               />
