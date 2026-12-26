@@ -100,17 +100,21 @@ def measure(run, jobs):
         return unknown
     build, check, report = (steps[k] for k in STEPS)
     try:
-        return ('成功' if verdict == 'success' else '未観測'), [elapsed(run['created_at'] if run.get('run_attempt', 1) == 1 else run['run_started_at'], job['started_at']),
-                      elapsed(build['started_at'], build['completed_at']),
-                      elapsed(check['started_at'], report['completed_at']),
-                      elapsed(job['started_at'], job['completed_at'])]
+        start = run['created_at'] if run.get('run_attempt', 1) == 1 else run['run_started_at']
+        return ('成功' if verdict == 'success' else '未観測'), [
+            elapsed(start, job['started_at']),
+            elapsed(build['started_at'], build['completed_at']),
+            elapsed(check['started_at'], report['completed_at']),
+            elapsed(job['started_at'], job['completed_at']),
+        ]
     except (TypeError, KeyError, ValueError):
         return unknown
 
 
 def pages(get, path, key=None):
     for page in range(1, 101):
-        data = get(f"{path.rstrip('?')}{'&' if '?' in path.rstrip('?') else '?'}per_page=100&page={page}")
+        sep = '&' if '?' in path else '?'
+        data = get(f'{path}{sep}per_page=100&page={page}')
         items = data[key] if key else data
         yield from items
         if len(items) < 100:
@@ -142,7 +146,15 @@ def collect(get, logs):
         if linked:
             numbers = [p['number'] for p in linked if p['base']['ref'] == 'main']
         else:
-            numbers = [n for n, p in prs.items() if p['head']['sha'] == run['head_sha']]
+            # Old heads can lose their PR links after a push. Never guess across forks.
+            repo = (run.get('head_repository') or {}).get('id')
+            numbers = [
+                n for n, p in prs.items()
+                if repo and repo == (p['head'].get('repo') or {}).get('id')
+                and p['head']['ref'] == run['head_branch']
+                and p['created_at'] <= run['created_at']
+                and (not p.get('closed_at') or run['created_at'] <= p['closed_at'])
+            ]
         if not numbers and linked:
             continue
         if len(numbers) != 1 or numbers[0] not in prs:
@@ -164,7 +176,7 @@ def collect(get, logs):
             item = run if attempt == run['run_attempt'] else get(path)
             status, times = '未観測', None
             if item['status'] == 'completed':
-                jobs = list(pages(get, path + '/jobs?', 'jobs'))
+                jobs = list(pages(get, path + '/jobs', 'jobs'))
                 status, times = measure(item, jobs)
                 # A failed job alone does not distinguish an infrastructure error.
                 if item['conclusion'] == 'failure' and len(jobs) == 1:
@@ -181,7 +193,9 @@ def collect(get, logs):
 if __name__ == '__main__':
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
         try:
-            print(summarize(collect(lambda path: json.loads(api(path)), api)), file=summary)
+            report = summarize(collect(lambda path: json.loads(api(path)), api))
+            print(report, file=summary)
+            print(report)
         except Exception:
             print('## #259 集計不能・必須化保留　APIと履歴を確認してください。', file=summary)
             raise

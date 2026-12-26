@@ -105,3 +105,17 @@ class Test(unittest.TestCase):
         self.assertIn('反転', summarize(result))
         self.assertEqual(result['rows'][0][2][1]['seconds'], [2, 20, 5, 40])
         self.assertIn('未観測', summarize(collect(get, lambda _: b'M40.1 verdict unknown')))
+
+    def test_superseded_sha_without_links(self):
+        p = pr(1)
+        p['updated_at'] = p['created_at']
+        p['head'].update(ref='feature', repo={'id': 22})
+        run_data = dict(id=1, created_at=p['created_at'], head_sha='older',
+                        head_branch='feature', head_repository={'id': 22},
+                        run_attempt=1, status='in_progress', pull_requests=[])
+        def get(path):
+            return [p] if path.startswith('pulls?') else {'workflow_runs': [run_data]}
+        self.assertIn('older', summarize(collect(get, None)))
+        run_data['head_repository']['id'] = 23
+        with self.assertRaises(ValueError):
+            collect(get, None)
