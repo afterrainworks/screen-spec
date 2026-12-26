@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm run build:packages
 cargo build --manifest-path crates/screen-model/Cargo.toml --bin screen-check --locked --offline
 export CHROMIUM=/usr/bin/google-chrome
-node --test apps/viewer/experiments/checkout/pr/judge.test.mjs
+node --test apps/viewer/experiments/checkout/pr/judge.node-test.mjs
 PROBES=1 node apps/viewer/experiments/checkout/pr/run.mjs
 CASE=offer FAULT=offer node apps/viewer/experiments/checkout/pr/run.mjs
 ```
