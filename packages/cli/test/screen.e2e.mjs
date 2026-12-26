@@ -1,3 +1,4 @@
+import "../../../experiments/phase7/recovery.node-test.mjs";
 import "../../../experiments/m36-fields/rules.node-test.mjs";
 import "../../../experiments/phase7/navigation.node-test.mjs";
 import { notificationDocument } from "../../../examples/pages/notifications/project.mjs";
@@ -1540,6 +1541,10 @@ test("M38: replay checkout counterexamples and verify recovery without treating 
   const started = performance.now();
   const proof = explore(ir, initial);
   console.log("M38", proof, performance.now() - started, process.memoryUsage().rss);
+  const replayStarted = performance.now();
+  const { replayPrefixes } = await import("../../../experiments/phase7/recovery-replay.mjs");
+  replayPrefixes(toViewerIr(ir), initial);
+  console.log("M38.1 replay ms", performance.now() - replayStarted);
   assert.equal(proof.status, "verified");
   assert.equal(explore(ir, initial, 1).status, "inconclusive");
   for (const path of Object.keys(paths))
