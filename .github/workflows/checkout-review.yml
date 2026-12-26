@@ -43,7 +43,7 @@ jobs:
           fi
       - name: Compare every PR including Markdown and unknown impact
         run: |
-          node --test "$REVIEW/judge.test.mjs"
+          node --test "$REVIEW/judge.node-test.mjs"
           (cd "$RUNNER_TEMP/base" && REPORT="$RUNNER_TEMP/base.json" node "$REVIEW/run.mjs")
           PROBES=1 REPORT="$RUNNER_TEMP/head.json" node "$REVIEW/run.mjs"
       - name: Report first differences
