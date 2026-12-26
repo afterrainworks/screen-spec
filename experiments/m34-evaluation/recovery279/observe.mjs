@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 import { build, preview } from "vite";
 import { chromium, expect } from "@playwright/test";
 import { cases, judge } from "./expectations.mjs";
-
+import { checkGuidance, guidanceCases } from "./guidance.mjs";
+if (process.argv.filter((x) => ["--guidance", "--notices", "--extended", "--paths"].includes(x)).length > 1)
+  throw new Error("Select a single observation mode");
+const guidance = process.argv.includes("--guidance");
 const notices = process.argv.includes("--notices");
 const paths = process.argv.includes("--paths");
 const extended = notices || process.argv.includes("--extended");
@@ -86,6 +89,7 @@ async function observe(browser, url, c) {
       if (r.method() !== "GET") errors.push(r.method());
     });
     ctx.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
+    if (guidance) await ctx.exposeFunction("flush279", () => true);
     await ctx.exposeFunction("record279", (r) => requests.push(r));
     await ctx.addInitScript(() => {
       window.inject279 = true;
@@ -106,6 +110,17 @@ async function observe(browser, url, c) {
         user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する",
       ).waitFor();
     }
+    const message = user
+      ? "更新結果を確認してください"
+      : archive
+        ? "アーカイブの結果を確認してください"
+        : "保存結果を確認してください";
+    const warning = () =>
+      p
+        .locator("main .dsl-review")
+        .getByRole(user ? "status" : "alert")
+        .filter({ hasText: message })
+        .first();
     async function submit() {
       if (user) {
         await button(p, "編集する").click();
@@ -117,18 +132,7 @@ async function observe(browser, url, c) {
         await p.locator("main .dsl-review form select").selectOption("web");
       }
       await button(p, archive ? "アーカイブ" : create ? "作成する" : "保存する").click();
-      await expect(
-        p
-          .locator("main .dsl-review")
-          .getByRole(user ? "status" : "alert")
-          .filter({ hasText: "結果を確認してください" }),
-      ).toContainText(
-        user
-          ? "更新結果を確認してください"
-          : archive
-            ? "アーカイブの結果を確認してください"
-            : "保存結果を確認してください",
-      );
+      await expect(warning()).toBeVisible();
     }
     await p.goto(list);
     await open();
@@ -137,7 +141,13 @@ async function observe(browser, url, c) {
     await expect.poll(() => requests.length).toBe(1);
     assert.equal(requests[0].api, c.api);
     if (!create) assert.equal(requests[0].args[0], user ? "u-002" : "N2");
-    if (c.route === "actor") {
+    if (guidance && c.route !== "immediate") {
+      await p.getByRole("button", { name: "設計を見る", exact: true }).click();
+      const back = p.getByRole("button", { name: "操作を試す", exact: true });
+      await expect(back).toBeVisible();
+      if (c.route === "design-reload") await p.reload();
+      await back.click();
+    } else if (c.route === "actor") {
       if (!user && (await p.locator("main .dsl-review").getByLabel("操作者").count()) === 0) {
         process.exitCode = 1;
         return "unsupported-actor";
@@ -152,7 +162,7 @@ async function observe(browser, url, c) {
     } else if (c.route === "tab") {
       p = await ctx.newPage();
       await p.goto(target);
-    } else {
+    } else if (c.route === "history") {
       await p.goBack();
       await p.waitForURL(c.op === "update" ? /screen=notification-detail/ : /screen=.*-list/);
       await p.goForward();
@@ -166,20 +176,25 @@ async function observe(browser, url, c) {
       .or(button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する"))
       .first()
       .waitFor();
-    const pending =
-      (await ui
-        .getByRole(user ? "status" : "alert")
-        .filter({ hasText: "結果を確認してください" })
-        .count()) > 0;
+    const pending = await warning().isVisible();
     const action = button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する");
-    if ((await action.isVisible()) && (await action.isEnabled())) {
-      await submit();
-      await expect.poll(() => requests.length).toBeGreaterThan(1);
+    const enabled = (await action.isVisible()) && (await action.isEnabled());
+    if (enabled) {
+      if (guidance && pending) await action.click();
+      else await submit();
+      if (!guidance) await expect.poll(() => requests.length).toBeGreaterThan(1);
     }
+    if (guidance) await p.evaluate(() => window.flush279());
     assert.deepEqual(errors, []);
     for (const r of requests.slice(1)) {
       assert.equal(r.api, c.api);
       assert.deepEqual(r.args, requests[0].args);
+    }
+    if (guidance) {
+      const after = await warning().isVisible();
+      const failures = checkGuidance({ writes: requests.length, before: pending, enabled, after });
+      if (failures.length) process.exitCode ||= 1;
+      return [requests.length, ...(failures.length ? failures : ["held"])].join(" ");
     }
     const verdict = judge(c, { writes: requests.length, pending });
     if (verdict !== "held" || !user) process.exitCode = 1;
@@ -207,11 +222,11 @@ try {
   } else
     await Promise.all(
       ["user", "update", "create", "archive"].map(async (op) => {
-        for (const c of cases.filter((cell) => cell.op === op)) {
+        for (const c of (guidance ? guidanceCases : cases).filter((cell) => cell.op === op)) {
           try {
             console.log(c.key, await observe(browser, url, c));
           } catch (e) {
-            process.exitCode = 1;
+            process.exitCode = guidance ? 2 : 1;
             console.error(c.key, "INCONCLUSIVE", e.message.slice(0, 340));
           }
         }
