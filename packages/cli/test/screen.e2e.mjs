@@ -2308,3 +2308,24 @@ test(
     await import("../../../experiments/m36-fields/limits-browser.mjs");
   },
 );
+
+test(
+  "M39.1: compare checkout bindings against independent inputs and transport",
+  {
+    skip:
+      !process.env.GITHUB_ACTIONS && !process.env.CHROMIUM && "Set CHROMIUM to run browser checks locally",
+  },
+  async (t) => {
+    const { deliveryChange } = await import("../../../experiments/ir-verification/delivery.mjs");
+    const { compareForms } = await import("../../../apps/viewer/experiments/checkout/compare.mjs");
+    const file = fixture(t);
+    const { source, form } = deliveryChange();
+    const compile = (name, value) =>
+      JSON.parse(cli(["compile", file(name + ".screen", value), "--contracts", contracts]).stdout);
+    await compareForms(
+      compile("required", source),
+      compile("optional", form),
+      compile("renamed", source.replace("checkbox route ", "checkbox accessCheck ")),
+    );
+  },
+);
