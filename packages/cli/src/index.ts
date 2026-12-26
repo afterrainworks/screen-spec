@@ -8,6 +8,7 @@ import { compileSource, runScreen } from "./compile.js";
 function printUsage(): void {
   console.error(`Usage:
   screen-spec compile <file.screen> [--viewer] [--contracts <api.tsv>]
+  screen-spec pure <file.screen> (--array <name> | --rules) [--contracts <api.tsv>] [--check <file.ts>]
   screen-spec validate <file.screen|file.view.json|fixtures.yaml|components.yaml> [<file.screen|file.view.json|fixtures.yaml|components.yaml> ...] [--contracts <api.tsv>]
   screen-spec trace <file.screen> <events.json> [--contracts <api.tsv>]
   screen-spec testgen <file.screen> [--test-data <fixtures.yaml>] [--contracts <api.tsv>] [--format markdown|csv] [--output <file>]
@@ -302,6 +303,8 @@ async function runValidate(files: string[]): Promise<number> {
 async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   switch (command) {
+    case "pure":
+      return (await import("./pure.js")).runPure(rest);
     case "compile":
     case "trace":
       return runScreen(command, rest);
