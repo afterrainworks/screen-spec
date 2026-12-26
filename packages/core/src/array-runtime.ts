@@ -13,7 +13,7 @@ function percent(value: unknown): asserts value is number {
   );
 }
 
-function prepare(ir: unknown) {
+export function prepareArray(ir: unknown) {
   check(ir && typeof ir === "object", "missing array");
   const { format, array, keys, fields, editable, rules } = ir as Record<string, unknown>;
   const identifier = (name: unknown): name is string =>
@@ -94,6 +94,7 @@ function prepare(ir: unknown) {
     first: keys[0] as string,
     second: keys[1] as string,
     inputs,
+    types,
     draft,
     editable: (values: Values) => guards.every((guard) => guard(values)),
     derive(values: Values) {
@@ -105,7 +106,7 @@ function prepare(ir: unknown) {
 // The adapter supplies period membership and normalized percentages.
 // An absent draft inherits. Only an explicit empty edit clears it.
 export function bindArray(ir: unknown, records: readonly Record<string, unknown>[]) {
-  const { first, second, inputs, draft, editable, derive } = prepare(ir);
+  const { first, second, inputs, draft, editable, derive } = prepareArray(ir);
   type Row = { values: Values; applied: number | undefined };
   type Change = { before: number | null; after: number | null };
   const dirty = new Map<string, Map<string, Change>>();

@@ -41,7 +41,7 @@ for (const count of [180, 300]) {
     const startup = profileStartup ? await cdp.send("Profiler.stop") : undefined;
     const searchStart = profileStartup ? await elapsed() : ready;
     await search.fill("sample-" + (count - 1));
-    const match = page.locator(".nav-group button");
+    const match = page.locator(".nav-group [data-nav-id]");
     await expect(match).toHaveCount(1);
     const filtered = await elapsed();
     await match.press("Enter");
@@ -56,6 +56,24 @@ for (const count of [180, 300]) {
     await run.press("Enter");
     await expect(page.locator(".verdict")).toHaveText("判定不能");
     const checked = await elapsed();
+    await expect(match).toHaveAttribute("aria-current", "page");
+    await search.clear();
+    const toggle = page.locator(".nav-group-label").first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const origin = page.locator('[data-nav-id="sample-' + Math.floor(count / 2) + '"]');
+    await origin.focus();
+    const scroll = () => page.locator(".sidebar").evaluate((e) => e.scrollTop);
+    const position = await scroll();
+    expect(position).toBeGreaterThan(0);
+    await origin.press("Enter");
+    await expect(origin).toHaveAttribute("aria-current", "page");
+    await page.locator(".sidebar").evaluate((e) => e.scrollTo(0, 0));
+    await page.goBack();
+    await expect(origin).toBeFocused();
+    await expect.poll(scroll).toBe(position);
     expect(reads.size).toBe(count + 1);
     expect([...reads.values()].every((n) => n === 1)).toBe(true);
     if (startup) {

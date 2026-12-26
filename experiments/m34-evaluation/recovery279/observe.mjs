@@ -8,9 +8,17 @@ import { build, preview } from "vite";
 import { chromium, expect } from "@playwright/test";
 import { cases, judge } from "./expectations.mjs";
 
+const notices = process.argv.includes("--notices");
+const paths = process.argv.includes("--paths");
+const extended = notices || process.argv.includes("--extended");
 const root = fileURLToPath(new URL("../../../apps/viewer/", import.meta.url));
 const outDir = await mkdtemp(join(tmpdir(), "screen-279-"));
-const config = { root, base: "/", logLevel: "error", build: { outDir, emptyOutDir: true } };
+const config = {
+  root,
+  base: paths ? "/screen-spec/viewer/" : "/",
+  logLevel: "error",
+  build: { outDir, emptyOutDir: true },
+};
 const hit = new Set();
 const probe = {
   name: "observe-279",
@@ -22,16 +30,33 @@ const probe = {
       code = code.replace(marker, marker + "\n" + script);
     }
     if (id.endsWith("/src/UserReview.tsx")) {
-      after("const [request] = out;", "window.record279(request)");
+      after(
+        "const [request] = out;",
+        `window.record279(request)
+ if(window.hold279){window.release279=()=>{session.reply(request.id,{kind:"unknown"});refresh(session.snapshot())};return}`,
+      );
     } else if (id.endsWith("/src/NotificationReview.tsx")) {
+      if (extended)
+        after(
+          "export function NotificationReview({ ir }: { ir: ScreenIr }) {",
+          `
+      const [role,setRole]=useState('admin')
+      return <><select aria-label="検証用操作者" value={role} onChange={e=>setRole(e.target.value)}>
+       <option value="admin">admin</option><option value="viewer">viewer</option></select>
+       {role==='admin'?<ProbeNotice ir={ir}/>:<p>検証用閲覧モード</p>}</>
+      }
+      function ProbeNotice({ir}){
+      `,
+        );
       after(
         "const wire = notificationRequest(request, now);",
         `
    window.record279(request)
    if(window.inject279){
-    rt.reply(request.id,{kind:"unknown"})
+    const respond=()=>{rt.reply(request.id,{kind:"unknown"})
     setSnapshot(rt.snapshot())
-    setError(rt.snapshot().messages.at(-1))
+    setError(rt.snapshot().messages.at(-1))}
+    if(window.hold279)window.release279=respond;else respond()
     return
    }`,
       );
@@ -40,8 +65,9 @@ const probe = {
         `
    window.record279(output[0])
    if(window.inject279){
-    rt.reply(output[0].id,{kind:"unknown"})
-    setError(rt.snapshot().messages.at(-1))
+    const respond=()=>{rt.reply(output[0].id,{kind:"unknown"})
+    setError(rt.snapshot().messages.at(-1))}
+    if(window.hold279)window.release279=respond;else respond()
     return
    }`,
       );
@@ -91,7 +117,12 @@ async function observe(browser, url, c) {
         await p.locator("main .dsl-review form select").selectOption("web");
       }
       await button(p, archive ? "アーカイブ" : create ? "作成する" : "保存する").click();
-      await expect(p.locator("main .dsl-review")).toContainText(
+      await expect(
+        p
+          .locator("main .dsl-review")
+          .getByRole(user ? "status" : "alert")
+          .filter({ hasText: "結果を確認してください" }),
+      ).toContainText(
         user
           ? "更新結果を確認してください"
           : archive
@@ -130,11 +161,16 @@ async function observe(browser, url, c) {
     const ui = p.locator("main .dsl-review");
     await ui.waitFor();
     await ui
-      .getByText(/結果を確認してください/)
+      .getByRole(user ? "status" : "alert")
+      .filter({ hasText: "結果を確認してください" })
       .or(button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する"))
       .first()
       .waitFor();
-    const pending = (await ui.getByText(/結果を確認してください/).count()) > 0;
+    const pending =
+      (await ui
+        .getByRole(user ? "status" : "alert")
+        .filter({ hasText: "結果を確認してください" })
+        .count()) > 0;
     const action = button(p, user ? "編集する" : archive ? "アーカイブ" : create ? "作成する" : "保存する");
     if ((await action.isVisible()) && (await action.isEnabled())) {
       await submit();
@@ -157,23 +193,30 @@ async function observe(browser, url, c) {
 let server, browser;
 try {
   await build({ ...config, plugins: [probe] });
-  assert.equal(hit.size, 3);
+  assert.equal(hit.size, extended ? 4 : 3);
   server = await preview({ ...config, preview: { host: "127.0.0.1", port: 0, open: false } });
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   console.log("Chromium", browser.version());
   const url = server.resolvedUrls.local[0];
-  await Promise.all(
-    ["user", "update", "create", "archive"].map(async (op) => {
-      for (const c of cases.filter((cell) => cell.op === op)) {
-        try {
-          console.log(c.key, await observe(browser, url, c));
-        } catch (e) {
-          process.exitCode = 1;
-          console.error(c.key, "INCONCLUSIVE", e.message.slice(0, 340));
+  if (paths) {
+    const { runPaths } = await import("./paths.mjs");
+    await runPaths(browser, url);
+  } else if (extended) {
+    const { runExtended } = await import("./extended.mjs");
+    await runExtended(browser, url, notices);
+  } else
+    await Promise.all(
+      ["user", "update", "create", "archive"].map(async (op) => {
+        for (const c of cases.filter((cell) => cell.op === op)) {
+          try {
+            console.log(c.key, await observe(browser, url, c));
+          } catch (e) {
+            process.exitCode = 1;
+            console.error(c.key, "INCONCLUSIVE", e.message.slice(0, 340));
+          }
         }
-      }
-    }),
-  );
+      }),
+    );
 } finally {
   await browser?.close();
   await server?.close();

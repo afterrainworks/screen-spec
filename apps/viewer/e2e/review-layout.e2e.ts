@@ -27,7 +27,7 @@ test("設計と日時条件を並べ、操作に戻ると入力位置を復元",
   const title = page.getByRole("textbox", { name: "タイトル", exact: true });
   await title.fill("予約テスト");
   await title.evaluate((e: HTMLInputElement) => e.setSelectionRange(1, 3));
-  await page.getByRole("button", { name: "設計詳細を開く" }).click();
+  await page.getByRole("button", { name: "設計を見る" }).click();
   await page.getByRole("button", { name: "公開日時 publishAt" }).click();
   await page.getByRole("button", { name: "サイドバーを閉じる" }).click();
   await expect(page.locator(".field-detail-backdrop")).toBeHidden();
@@ -38,7 +38,7 @@ test("設計と日時条件を並べ、操作に戻ると入力位置を復元",
     .locator(".field-detail")
     .getByRole("button", { name: /詳細を閉じる/ })
     .click();
-  await page.getByRole("button", { name: "DSLで操作を確認" }).click();
+  await page.getByRole("button", { name: "操作を試す" }).click();
   await expect(title).toBeFocused();
   expect(await title.evaluate((e: HTMLInputElement) => [e.selectionStart, e.selectionEnd])).toEqual([1, 3]);
 });

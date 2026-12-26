@@ -108,3 +108,4 @@ export {
 } from "./generate-replay.js";
 
 export { compareIr, verifyIr, type IrObservation, type IrPlan, type IrStep } from "./verify-ir.js";
+export { generatePureModule, type PureTarget } from "./generate-pure.js";

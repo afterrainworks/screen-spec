@@ -75,6 +75,8 @@ pnpm install --frozen-lockfile
 
 ## 検証（CLI）
 
+画面のルールや配列の編集条件をアプリから直接呼ぶには、[TypeScript の純粋関数を生成する](docs/domain/pure-typescript.md) を参照してください。
+
 [Rustの準備](crates/screen-model/README.md)後、リポジトリのルートで実行します。
 
 ```bash

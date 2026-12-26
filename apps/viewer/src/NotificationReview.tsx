@@ -355,6 +355,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
                 <label>
                   本文
                   <textarea
+                    rows={4}
                     required
                     maxLength={5000}
                     value={String(d.content)}
@@ -472,7 +473,7 @@ function Editor({ ir, row }: { ir: ScreenIr; row?: Notice }) {
               {dateField.key} · {dateField.type}
             </code>
             <Suspense fallback={<p>項目定義を確認中…</p>}>
-              <DateInspector screen={design} field={dateField} />
+              <DateInspector screen={design} field={dateField} ir={ir} values={d} />
             </Suspense>
           </section>
         ) : (
