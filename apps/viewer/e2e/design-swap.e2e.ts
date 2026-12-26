@@ -49,8 +49,8 @@ test("インスペクター単体の差し替えで判定と操作を変えな�
       await expect(page.getByLabel("日時を指定して公開")).toBeChecked();
       await page.goto(root + "?screen=user-edit");
       await page.getByLabel("操作者").selectOption("viewer");
-      await page.getByRole("button", { name: "設計詳細を開く" }).click();
-      await page.getByRole("button", { name: "DSLで操作を確認" }).click();
+      await page.getByRole("button", { name: "設計を見る" }).click();
+      await page.getByRole("button", { name: "操作を試す" }).click();
       await expect(page.getByLabel("操作者")).toHaveValue("viewer");
       await expect(page.getByRole("button", { name: "編集する" })).toBeDisabled();
       return values;

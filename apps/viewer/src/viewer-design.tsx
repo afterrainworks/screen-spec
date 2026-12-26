@@ -5,6 +5,8 @@ type DirectoryProps = {
   rows: Row[];
   groups: string[];
   query: string;
+  problems: boolean;
+  onReset: () => void;
   group: string;
   onSearch: (value: string) => void;
   onGroup: (value: string) => void;
@@ -100,6 +102,8 @@ function StandardDirectory({
   groups,
   group,
   query,
+  problems,
+  onReset,
   onSearch,
   onGroup,
   onOpen,
@@ -113,7 +117,19 @@ function StandardDirectory({
           value={query}
           onChange={(e) => onSearch(e.target.value)}
           aria-label="一覧を検索"
-          placeholder="画面名・ID・経路で検索"
+          placeholder="画面名・ID・グループ・経路"
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === "Escape") {
+              e.preventDefault();
+              onReset();
+            }
+            if (e.key === "Enter" && query.trim() && rows[0]) {
+              const origin = document.getElementById("directory-screen-" + rows[0].id);
+              origin?.focus();
+              origin?.click();
+            }
+          }}
         />
         <select aria-label="グループ" value={group} onChange={(e) => onGroup(e.target.value)}>
           <option value="">すべてのグループ</option>
@@ -121,20 +137,13 @@ function StandardDirectory({
             <option key={g}>{g}</option>
           ))}
         </select>
-        {(group || query) && (
-          <>
-            <button
-              className="link"
-              onClick={() => {
-                onSearch("");
-                onGroup("");
-              }}
-            >
-              一覧の絞り込みを解除
-            </button>
-            <span role="status">{rows.length}件</span>
-          </>
+        {problems && <span>問題のある画面のみ</span>}
+        {(group || query || problems) && (
+          <button className="link" onClick={onReset}>
+            一覧の絞り込みを解除
+          </button>
         )}
+        <span role="status">{rows.length}件</span>
       </div>
       <div className="table-scroll">
         <table aria-label="画面一覧">
