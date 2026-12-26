@@ -150,7 +150,9 @@ function StandardDirectory({
             {rows.map((s) => (
               <tr key={s.id}>
                 <td>
-                  <button onClick={() => onOpen(s.id)}>{s.name || s.id}</button>
+                  <button id={`directory-screen-${s.id}`} onClick={() => onOpen(s.id)}>
+                    {s.name || s.id}
+                  </button>
                   <code>{s.id}</code>
                 </td>
                 <td>{s.group ?? "その他"}</td>

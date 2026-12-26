@@ -113,3 +113,25 @@ test("表示設定の切替と履歴移動で下書きを保ち、項目の直�
   await expect(page.locator("#date-origin")).toBeFocused();
   await expect(title).toHaveValue("機能追加のお知らせ");
 });
+
+for (const width of [1363, 320]) {
+  for (const action of ["Enter", "click"]) {
+    test(`一覧の絞り込みと画面名のフォーカスを履歴で復元 ${width} ${action}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const search = page.getByRole("searchbox", { name: "一覧を検索" });
+      await search.fill("お知らせ");
+      const table = page.getByRole("table", { name: "画面一覧" });
+      const rows = table.locator("tbody tr");
+      await expect(rows).toHaveCount(3);
+      const origin = table.getByRole("button", { name: "お知らせ編集画面", exact: true });
+      if (action === "Enter") await origin.press("Enter");
+      else await origin.click();
+      await expect(page.getByRole("textbox", { name: "タイトル", exact: true })).toBeVisible();
+      await page.goBack();
+      await expect(search).toHaveValue("お知らせ");
+      await expect(rows).toHaveCount(3);
+      await expect(origin).toBeFocused();
+    });
+  }
+}
