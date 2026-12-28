@@ -1,0 +1,700 @@
+diff --git a/apps/viewer/e2e/roles.e2e.ts b/apps/viewer/e2e/roles.e2e.ts
+index adabb69..b212419 100644
+--- a/apps/viewer/e2e/roles.e2e.ts
++++ b/apps/viewer/e2e/roles.e2e.ts
+@@ -17,9 +17,11 @@ test("Role DSL keeps the selected key and the original reference URLs", async ({
+   expect(index.items).toHaveLength(11);
+   await page.goto("/?screen=role-list");
+   const input = page.getByRole("textbox", { name: "Role名" });
+-  await input.fill("あ".repeat(51));
++  await input.fill("あ".repeat(33));
+   await page.getByRole("button", { name: "検索する", exact: true }).click();
+-  await expect(page.getByRole("alert").filter({ hasText: "50" })).toBeVisible();
++  await expect(
++    page.getByRole("alert").filter({ hasText: "検索条件は32文字以内で入力してください。" }),
++  ).toBeVisible();
+   await input.fill("確認者");
+   await page.getByRole("button", { name: "検索する", exact: true }).click();
+   const origin = await page.evaluate(() => performance.timeOrigin);
+diff --git a/apps/viewer/src/AuditReview.tsx b/apps/viewer/src/AuditReview.tsx
+index 6d0ede4..cea1a03 100644
+--- a/apps/viewer/src/AuditReview.tsx
++++ b/apps/viewer/src/AuditReview.tsx
+@@ -1,5 +1,6 @@
+ import { navigateScreen } from "./navigation";
+ import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
++import { normalizeSearchTerm, searchConditionError } from "../../../examples/pages/search-condition.mjs";
+ import { useState } from "react";
+ 
+ const records = Array.from({ length: 22 }, (_, i) => ({
+@@ -23,6 +24,7 @@ export function AuditReview({ ir }: { ir: ScreenIr }) {
+   const [ascending, setAscending] = useState(false);
+   const [fail, setFail] = useState(false);
+   const [error, setError] = useState("");
++  const [searchError, setSearchError] = useState("");
+   const { auditRows, auditPage, auditPageSize, auditTotal } = snapshot.data;
+   const current = Number(auditPage);
+   const size = Number(auditPageSize);
+@@ -31,9 +33,10 @@ export function AuditReview({ ir }: { ir: ScreenIr }) {
+     if (target !== undefined) session.send("pageInput", { value: target });
+     const output = session.send(button);
+     if (!output || !output[0]) {
+-      setError("検索条件を確認してください");
++      setSearchError(searchConditionError);
+       return;
+     }
++    setSearchError("");
+     const [{ id, args }] = output;
+     if (fail) {
+       session.reply(id, { kind: "failure" });
+@@ -78,7 +81,7 @@ export function AuditReview({ ir }: { ir: ScreenIr }) {
+           操作者{" "}
+           <input
+             placeholder="氏名またはID"
+-            onChange={(e) => session.send("actor", { value: e.currentTarget.value })}
++            onChange={(e) => session.send("actor", { value: normalizeSearchTerm(e.currentTarget.value) })}
+           />
+         </label>{" "}
+         <label>
+@@ -93,6 +96,7 @@ export function AuditReview({ ir }: { ir: ScreenIr }) {
+           </label>
+         </p>
+       </form>
++      {searchError && <p role="alert">{searchError}</p>}
+       {error && <p role="alert">{error}</p>}
+       <p role="status">
+         {String(auditTotal)}件 · {current} / {pages} ページ · 日時{ascending ? "昇順" : "降順"}
+diff --git a/apps/viewer/src/NotificationReview.tsx b/apps/viewer/src/NotificationReview.tsx
+index 061c93b..cddfc77 100644
+--- a/apps/viewer/src/NotificationReview.tsx
++++ b/apps/viewer/src/NotificationReview.tsx
+@@ -1,6 +1,7 @@
+ import { ViewerDesign } from "./viewer-design";
+ import { closeReviewField, navigateScreen } from "./navigation";
+ import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
++import { normalizeSearchTerm, searchConditionError } from "../../../examples/pages/search-condition.mjs";
+ import { lazy, Suspense, useState, useLayoutEffect, useRef, useContext } from "react";
+ import { notificationRequest } from "../../../examples/pages/notifications/request.mjs";
+ 
+@@ -96,13 +97,18 @@ function List({ ir, rows }: { ir: ScreenIr; rows: Notice[] }) {
+     return session;
+   });
+   const [reverse, setReverse] = useState(false);
++  const [searchError, setSearchError] = useState("");
+   const [data, setData] = useState(() => rt.snapshot().data);
+   const result = data.notificationRows as Notice[];
+   const page = Number(data.page);
+   function search(action: string, target = 1) {
+     rt.send("pageInput", { value: target });
+     const output = rt.send(action);
+-    if (!output || !output[0]) return;
++    if (!output || !output[0]) {
++      setSearchError(searchConditionError);
++      return;
++    }
++    setSearchError("");
+     const [{ id, args }] = output;
+     const matches = rows.filter(
+       (r) => (r.title + " " + r.body).includes(String(args[0])) && (!args[1] || args[1] === r.status),
+@@ -130,9 +136,8 @@ function List({ ir, rows }: { ir: ScreenIr; rows: Notice[] }) {
+         <label>
+           キーワード
+           <input
+-            maxLength={100}
+             disabled={!result.length}
+-            onChange={(e) => rt.send("keyword", { value: e.currentTarget.value })}
++            onChange={(e) => rt.send("keyword", { value: normalizeSearchTerm(e.currentTarget.value) })}
+           />
+         </label>
+         <label>
+@@ -154,6 +159,7 @@ function List({ ir, rows }: { ir: ScreenIr; rows: Notice[] }) {
+           並べ替え
+         </button>
+       </form>
++      {searchError && <p role="alert">{searchError}</p>}
+       {!result.length ? (
+         <p role="status">
+           該当なし。<a href="?screen=notification-list">検索条件を解除</a>
+diff --git a/apps/viewer/src/RoleReview.tsx b/apps/viewer/src/RoleReview.tsx
+index ab9ae0c..d36ce84 100644
+--- a/apps/viewer/src/RoleReview.tsx
++++ b/apps/viewer/src/RoleReview.tsx
+@@ -1,5 +1,6 @@
+ import { navigateScreen } from "./navigation";
+ import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
++import { normalizeSearchTerm, searchConditionError } from "../../../examples/pages/search-condition.mjs";
+ import { useLayoutEffect, useRef, useState } from "react";
+ 
+ const roles = [
+@@ -41,7 +42,7 @@ function Search({ ir, focus, restart }: { ir: ScreenIr; focus: boolean; restart:
+   function request(sort: boolean) {
+     const output = session.send(sort ? "sortButton" : "searchButton");
+     if (!output || !output[0]) {
+-      setError("Role名は50文字以内で入力してください。");
++      setError(searchConditionError);
+       return;
+     }
+     const [{ id, args }] = output;
+@@ -67,10 +68,7 @@ function Search({ ir, focus, restart }: { ir: ScreenIr; focus: boolean; restart:
+           <input
+             ref={input}
+             disabled={!rows.length}
+-            onChange={(e) => {
+-              session.send("keyword", { value: e.currentTarget.value });
+-              setError("");
+-            }}
++            onChange={(e) => session.send("keyword", { value: normalizeSearchTerm(e.currentTarget.value) })}
+           />
+         </label>
+         <button disabled={!rows.length} type="submit">
+diff --git a/apps/viewer/src/UserReview.tsx b/apps/viewer/src/UserReview.tsx
+index 9682955..ad5c418 100644
+--- a/apps/viewer/src/UserReview.tsx
++++ b/apps/viewer/src/UserReview.tsx
+@@ -2,6 +2,7 @@ import { useUserUpdate } from "./useUserUpdate";
+ import { navigateScreen } from "./navigation";
+ import { useState } from "react";
+ import { createCompiledRuntime, type ScreenIr } from "@screen-spec/core/runtime";
++import { normalizeSearchTerm, searchConditionError } from "../../../examples/pages/search-condition.mjs";
+ import { editSession, type User } from "../../../examples/pages/users/access.mjs";
+ 
+ type Sample = { ir: ScreenIr; users: User[]; options: { id: string; name: string }[] };
+@@ -46,9 +47,14 @@ function List({ ir, users, options }: Sample) {
+   });
+   const [rows, setRows] = useState(users);
+   const [reverse, setReverse] = useState(false);
++  const [searchError, setSearchError] = useState("");
+   function load(button: string) {
+     const out = rt.send(button);
+-    if (!out || !out[0]) return;
++    if (!out || !out[0]) {
++      setSearchError(searchConditionError);
++      return;
++    }
++    setSearchError("");
+     const [
+       {
+         id,
+@@ -78,9 +84,8 @@ function List({ ir, users, options }: Sample) {
+         <label>
+           検索キーワード
+           <input
+-            required
+             disabled={!rows.length}
+-            onChange={(e) => rt.send("keyword", { value: e.currentTarget.value })}
++            onChange={(e) => rt.send("keyword", { value: normalizeSearchTerm(e.currentTarget.value) })}
+           />
+         </label>
+         <label>
+@@ -102,6 +107,7 @@ function List({ ir, users, options }: Sample) {
+           表示件数
+           <select
+             disabled={!rows.length}
++            value={Number(rt.read("size"))}
+             onChange={(e) => {
+               rt.send("sizeInput", { value: Number(e.currentTarget.value) });
+               load("sizeButton");
+@@ -113,6 +119,7 @@ function List({ ir, users, options }: Sample) {
+           </select>
+         </label>
+       </form>
++      {searchError && <p role="alert">{searchError}</p>}
+       {rows.length ? (
+         <ul>
+           {rows.map((row) => (
+diff --git a/examples/openapi/notifications.yaml b/examples/openapi/notifications.yaml
+index e24e980..757e119 100644
+--- a/examples/openapi/notifications.yaml
++++ b/examples/openapi/notifications.yaml
+@@ -8,7 +8,10 @@ paths:
+       operationId: listNotifications
+       summary: お知らせ一覧を取得
+       parameters:
+-        - { name: keyword, in: query, schema: { type: string } }
++        - name: keyword
++          in: query
++          description: ECMAScript String.trim() で前後の空白のみを除去した値。内部空白・大小文字は不変。空文字可、UTF-16コード単位長32以下（maxLengthに加えてx-maxLengthUtf16を満たす）。
++          schema: { type: string, maxLength: 32, x-maxLengthUtf16: 32 }
+         - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, published, archived] } }
+         - { name: page, in: query, schema: { type: integer } }
+       responses:
+diff --git a/examples/openapi/permissions.yaml b/examples/openapi/permissions.yaml
+index dad7fe7..296a8ae 100644
+--- a/examples/openapi/permissions.yaml
++++ b/examples/openapi/permissions.yaml
+@@ -8,7 +8,10 @@ paths:
+       operationId: listRoles
+       summary: Role一覧を取得
+       parameters:
+-        - { name: keyword, in: query, schema: { type: string } }
++        - name: keyword
++          in: query
++          description: ECMAScript String.trim() で前後の空白のみを除去した値。内部空白・大小文字は不変。空文字可、UTF-16コード単位長32以下（maxLengthに加えてx-maxLengthUtf16を満たす）。
++          schema: { type: string, maxLength: 32, x-maxLengthUtf16: 32 }
+       responses:
+         "200":
+           description: OK
+diff --git a/examples/openapi/users.yaml b/examples/openapi/users.yaml
+index cd9814e..fb0d54c 100644
+--- a/examples/openapi/users.yaml
++++ b/examples/openapi/users.yaml
+@@ -21,7 +21,10 @@ paths:
+       operationId: listAuditLogs
+       summary: 監査ログ一覧を取得
+       parameters:
+-        - { name: actor, in: query, schema: { type: string } }
++        - name: actor
++          in: query
++          description: ECMAScript String.trim() で前後の空白のみを除去した値。内部空白・大小文字は不変。空文字可、UTF-16コード単位長32以下（maxLengthに加えてx-maxLengthUtf16を満たす）。
++          schema: { type: string, maxLength: 32, x-maxLengthUtf16: 32 }
+         - { name: dateFrom, in: query, schema: { type: string, format: date } }
+         - { name: page, in: query, schema: { type: integer, default: 1 } }
+       responses:
+@@ -52,7 +55,8 @@ paths:
+       parameters:
+         - name: keyword
+           in: query
+-          schema: { type: string }
++          description: ECMAScript String.trim() で前後の空白のみを除去した値。内部空白・大小文字は不変。空文字可、UTF-16コード単位長32以下（maxLengthに加えてx-maxLengthUtf16を満たす）。
++          schema: { type: string, maxLength: 32, x-maxLengthUtf16: 32 }
+         - name: role
+           in: query
+           schema: { $ref: "#/components/schemas/Role" }
+diff --git a/examples/pages/audit/log.screen b/examples/pages/audit/log.screen
+index 4de9fa0..999cf15 100644
+--- a/examples/pages/audit/log.screen
++++ b/examples/pages/audit/log.screen
+@@ -37,7 +37,7 @@ screen AuditLog "監査ログ画面" {
+   action search: loaded { run fetchLogs(1) }
+   action changePage: loaded { run fetchLogs(requestedPage) }
+   action sortAuditLogs: loaded { run fetchLogs(auditPage) }
+-  action fetchLogs(page: int): loaded {
++  action fetchLogs(page: int): loaded require actorQuery.length <= 32 {
+     call Audit.listAuditLogs(actorQuery, dateQuery, page) {
+       concurrency reject
+       pending -> loading
+diff --git a/examples/pages/audit/project.mjs b/examples/pages/audit/project.mjs
+index aba8589..3e73679 100644
+--- a/examples/pages/audit/project.mjs
++++ b/examples/pages/audit/project.mjs
+@@ -1,5 +1,6 @@
+ import { readFileSync } from "node:fs";
+ import { parseYaml } from "@screen-spec/core";
++import { describeSearchCondition } from "../search-condition.mjs";
+ 
+ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+ const specRef = "../../openapi/users.yaml";
+@@ -121,23 +122,22 @@ export function auditDocument(ir, operation = parseYaml(read(specRef)).paths[rou
+       { name: titles[state], ...(state === ir.initial && { initial: true }) },
+     ]),
+   );
+-  return {
+-    specVersion: "0.1",
+-    screen: {
+-      id: "audit-log",
+-      name: ir.title,
+-      group: "監査・ログ",
+-      route,
+-      ...JSON.parse(read("log.design.json")),
+-      fields,
+-      events,
+-      ui,
+-      data,
+-      states,
+-      transitions: { toUserList: { to: "user-list", trigger: sidebar } },
+-      apiBindings: {
+-        [api]: { openapi: { operationId: api, specRef }, request: { query }, response: { mapping } },
+-      },
++  const screen = {
++    id: "audit-log",
++    name: ir.title,
++    group: "監査・ログ",
++    route,
++    ...JSON.parse(read("log.design.json")),
++    fields,
++    events,
++    ui,
++    data,
++    states,
++    transitions: { toUserList: { to: "user-list", trigger: sidebar } },
++    apiBindings: {
++      [api]: { openapi: { operationId: api, specRef }, request: { query }, response: { mapping } },
+     },
+   };
++  describeSearchCondition(screen, "actor", actions.get("fetchLogs"), "actorQuery");
++  return { specVersion: "0.1", screen };
+ }
+diff --git a/examples/pages/notifications/list.screen b/examples/pages/notifications/list.screen
+index e29fc6d..fa9b128 100644
+--- a/examples/pages/notifications/list.screen
++++ b/examples/pages/notifications/list.screen
+@@ -36,7 +36,7 @@ screen NotificationList "お知らせ一覧画面" {
+   action search: loaded { run fetchRows(1) }
+   action sortNotifications: loaded { run fetchRows(page) }
+   action changePage: loaded { run fetchRows(requestedPage) }
+-  action fetchRows(target: int): loaded require query.length <= 100 {
++  action fetchRows(target: int): loaded require query.length <= 32 {
+     selectedId = ""
+     call Notifications.listNotifications(query, filter, target) {
+       concurrency reject
+diff --git a/examples/pages/notifications/project.mjs b/examples/pages/notifications/project.mjs
+index f6193ad..4c3d69e 100644
+--- a/examples/pages/notifications/project.mjs
++++ b/examples/pages/notifications/project.mjs
+@@ -1,5 +1,6 @@
+ import { readFileSync } from "node:fs";
+ import { parseYaml } from "@screen-spec/core";
++import { describeSearchCondition } from "../search-condition.mjs";
+ const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+ const specRef = "../../openapi/notifications.yaml";
+ const api = parseYaml(read(specRef));
+@@ -115,8 +116,8 @@ export function notificationDocument(name, ir) {
+     event(views.get("emptyButton"), "dataEmpty");
+     field("keyword", "text", {
+       placeholder: "タイトルまたは本文を検索",
+-      validations: [maximum("検索キーワード", 100)],
+     });
++    describeSearchCondition(screen, "keyword", actions.get("fetchRows"), "query");
+     const status = api.paths[screen.route].get.parameters.find((p) => p.name === "status");
+     field("status", "select", {
+       options: options(status.schema.enum, {
+diff --git a/examples/pages/permissions/project.mjs b/examples/pages/permissions/project.mjs
+index 4f40161..2677dff 100644
+--- a/examples/pages/permissions/project.mjs
++++ b/examples/pages/permissions/project.mjs
+@@ -1,6 +1,7 @@
+ // Build-time projection for the existing design, component and API tabs.
+ // Only layout and image coordinates are authored outside the compiled screens.
+ import { readFileSync } from "node:fs";
++import { describeSearchCondition } from "../search-condition.mjs";
+ 
+ export const roleIds = ["role-list", "role-detail"];
+ 
+@@ -61,13 +62,7 @@ export function roleDocument(id, ir) {
+     }
+   }
+   if (list) {
+-    const [op, ref, limit] = request.guard;
+-    if (op !== "<=" || ref[1].join(".") !== "query.length" || !Number.isInteger(limit))
+-      throw Error("Unsupported search constraint");
+     fields.keyword.placeholder = "Role名を検索";
+-    fields.keyword.validations = [
+-      { rule: "maxLength", value: limit, message: "Role名は" + limit + "文字以内で入力してください" },
+-    ];
+   } else {
+     const [op, ref, count] = ir.rules.find((r) => r.name === "hasUsers").expr;
+     if (op !== ">" || !targets.has(ref[1][0]) || !Number.isInteger(count))
+@@ -134,5 +129,6 @@ export function roleDocument(id, ir) {
+       },
+     },
+   };
++  if (list) describeSearchCondition(screen, "keyword", request, "query");
+   return { specVersion: "0.1", screen };
+ }
+diff --git a/examples/pages/permissions/role-list.screen b/examples/pages/permissions/role-list.screen
+index 5e4e39a..3f87003 100644
+--- a/examples/pages/permissions/role-list.screen
++++ b/examples/pages/permissions/role-list.screen
+@@ -23,7 +23,7 @@ screen RoleList "Role一覧画面" {
+   action openRole(chosen: string): loaded { selectedId = chosen }
+   action search: loaded { run fetchRoles }
+   action sortRoles: loaded { run fetchRoles }
+-  action fetchRoles: loaded require query.length <= 50 {
++  action fetchRoles: loaded require query.length <= 32 {
+     selectedId = ""
+     call Permissions.listRoles(query) {
+       concurrency reject
+diff --git a/examples/pages/users/list.screen b/examples/pages/users/list.screen
+index 0efc048..54529e9 100644
+--- a/examples/pages/users/list.screen
++++ b/examples/pages/users/list.screen
+@@ -43,7 +43,7 @@ screen UserList "ユーザー一覧画面" {
+   action changePageSize: loaded require requestedSize == 20 || requestedSize == 50 || requestedSize == 100 {
+     run fetchUsers(1, requestedSize)
+   }
+-  action fetchUsers(target: int, count: int): loaded {
++  action fetchUsers(target: int, count: int): loaded require query.length <= 32 {
+     selectedId = ""
+     call Users.listUsers(query, filter, target, count) {
+       concurrency reject
+diff --git a/examples/pages/users/project.mjs b/examples/pages/users/project.mjs
+index b4fc071..5ccbf56 100644
+--- a/examples/pages/users/project.mjs
++++ b/examples/pages/users/project.mjs
+@@ -1,6 +1,7 @@
+ import { readFileSync } from "node:fs";
+ import { parseYaml } from "@screen-spec/core";
+ import { accessControl } from "./access.mjs";
++import { describeSearchCondition } from "../search-condition.mjs";
+ const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+ const specRef = "../../openapi/users.yaml";
+ const api = parseYaml(read(specRef));
+@@ -103,8 +104,8 @@ export function userDocument(name, ir) {
+     fields.keyword = {
+       label: views.get("keyword").label,
+       type: "text",
+-      validations: [ref("validations", "Required")],
+     };
++    describeSearchCondition(screen, "keyword", actions.get("fetchUsers"), "query");
+     fields.role = { label: views.get("role").label, type: "select", options: ref("options", "RoleOptions") };
+     button("searchButton", "検索ボタン", "submit");
+     event("loadedButton", "dataLoaded");
+diff --git a/experiments/m34-evaluation/role-review.mjs b/experiments/m34-evaluation/role-review.mjs
+index 57bbda1..1afaf1b 100644
+--- a/experiments/m34-evaluation/role-review.mjs
++++ b/experiments/m34-evaluation/role-review.mjs
+@@ -26,7 +26,7 @@ function request(output, api, arg) {
+ function runtime(listIr, detailIr) {
+   const rt = createCompiledRuntime(listIr, { roleRows: roles });
+   rt.send("loadedButton");
+-  const limit = "あ".repeat(50);
++  const limit = "あ".repeat(32);
+   rt.send("keyword", { value: limit + "あ" });
+   assert.equal(rt.send("searchButton"), false);
+   rt.send("keyword", { value: limit });
+@@ -113,11 +113,11 @@ async function review(page, width) {
+   const reversed = [...roles].reverse();
+   await go("role-list");
+   await order(roles);
+-  await input.fill("あ".repeat(51));
++  await input.fill("あ".repeat(33));
+   await button("検索する").click();
+-  await expect(search.getByRole("alert")).toHaveText("Role名は50文字以内で入力してください。");
++  await expect(search.getByRole("alert")).toHaveText("検索条件は32文字以内で入力してください。");
+   await order(roles);
+-  await input.fill("あ".repeat(50));
++  await input.fill("あ".repeat(32));
+   await button("検索する").click();
+   await expect(search.getByRole("status")).toContainText("該当なし");
+   await expect(search.getByRole("status")).toContainText("初期状態に戻す");
+@@ -209,7 +209,7 @@ try {
+   await page.goto(root.href);
+   await graph(page);
+   await page.goto(new URL("?screen=role-list&tab=fields&field=keyword", root).href);
+-  await expect(page.locator("main")).toContainText(/maxLength\s*50.*Role名は50文字以内/s);
++  await expect(page.locator("main")).toContainText(/maxLength\s*32.*検索条件は32文字以内/s);
+   for (const width of [1280, 375, 320]) {
+     await page.setViewportSize({ width, height: 850 });
+     await review(page, width);
+diff --git a/packages/cli/test/screen.e2e.mjs b/packages/cli/test/screen.e2e.mjs
+index b1b80a1..bd0f3d9 100644
+--- a/packages/cli/test/screen.e2e.mjs
++++ b/packages/cli/test/screen.e2e.mjs
+@@ -1745,8 +1745,8 @@ test("role list and detail preserve the selected ID and reject unrelated respons
+   assert.equal(rt.send("emptyButton"), false);
+   assert.deepEqual(rt.send("loadedButton"), []);
+   const [limit] = list.screen.fields.keyword.validations;
+-  assert.deepEqual([limit.rule, limit.value], ["maxLength", 50]);
+-  const boundary = "確".repeat(48) + "🌸";
++  assert.deepEqual([limit.rule, limit.value], ["maxLength", 32]);
++  const boundary = "確".repeat(30) + "🌸";
+   assert.deepEqual(rt.send("keyword", { value: boundary + "認" }), []);
+   const before = rt.snapshot();
+   assert.equal(rt.send("searchButton"), false);
+@@ -2173,7 +2173,10 @@ test("publish admin IR and detailed tabs from the same DSL sources", async () =>
+       const { screen } = JSON.parse(raw);
+       assert.equal(screen.id, item.id);
+       if (item.id === "role-list")
+-        assert.equal(screen.fields.keyword.validations[0].message, "Role名は50文字以内で入力してください");
++        assert.equal(
++          screen.fields.keyword.validations[0].message,
++          "検索条件は32文字以内で入力してください。",
++        );
+       else if (item.id === "role-detail") {
+         assert.equal(screen.fields.showUsersButton.visibleWhen, "fields.userCount > 0");
+         assert.equal(screen.fields.showUsersButton.enabledWhen, "fields.userCount > 0");
+@@ -2198,7 +2201,7 @@ test("publish admin IR and detailed tabs from the same DSL sources", async () =>
+     const byId = Object.fromEntries(notices.map(({ id, screen }) => [id, screen]));
+     assert.equal(
+       byId["notification-list"].fields.keyword.validations[0].message,
+-      "検索キーワードは100文字以内で入力してください",
++      "検索条件は32文字以内で入力してください。",
+     );
+     assert.equal(byId["notification-detail"].fields.archiveButton.visibleWhen, 'fields.status != "archived"');
+     const edit = byId["notification-edit"];
+diff --git a/apps/viewer/scripts/search-condition.node-test.mjs b/apps/viewer/scripts/search-condition.node-test.mjs
+new file mode 100644
+index 0000000..c38a4a8
+--- /dev/null
++++ b/apps/viewer/scripts/search-condition.node-test.mjs
+@@ -0,0 +1,130 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { readFileSync } from "node:fs";
++import { parseYaml } from "@screen-spec/core";
++import { normalizeSearchTerm } from "../../../examples/pages/search-condition.mjs";
++import { createCompiledRuntime } from "@screen-spec/core/runtime";
++import { compileAdmin } from "../../../examples/pages/compile.mjs";
++
++test("host adapter strips only ECMAScript boundary whitespace", () => {
++  const raw = "\uFEFF\u00a0\t A  b\n C \u3000";
++  assert.equal(normalizeSearchTerm(raw), "A  b\n C");
++  assert.equal(normalizeSearchTerm("\u2028\r\n\t"), "");
++  assert.equal(normalizeSearchTerm("\u200bA\u200b"), "\u200bA\u200b");
++});
++
++const screens = [
++  {
++    id: "user-list",
++    initial: {
++      userRows: [{ id: "U1", name: "Sample", email: "a@example.test", role: "admin", status: "active" }],
++      userPage: 2,
++      userTotal: 42,
++    },
++    field: "keyword",
++    contract: ["users.yaml", "/users", "keyword"],
++    api: "Users.listUsers",
++    operations: ["searchButton", "sortButton", "pageButton", "sizeButton"],
++  },
++  {
++    id: "notification-list",
++    initial: {
++      notificationRows: [{ id: "N1", title: "Sample", status: "published", channel: "web", publishAt: "" }],
++      page: 2,
++      notificationTotal: 42,
++    },
++    field: "keyword",
++    contract: ["notifications.yaml", "/notifications", "keyword"],
++    api: "Notifications.listNotifications",
++    operations: ["searchButton", "sortButton", "pageButton"],
++  },
++  {
++    id: "role-list",
++    initial: {
++      roleRows: [{ id: "R1", name: "Sample", description: "", userCount: 0, permissionCount: 0 }],
++      selectedId: "R1",
++    },
++    field: "keyword",
++    contract: ["permissions.yaml", "/roles", "keyword"],
++    api: "Permissions.listRoles",
++    operations: ["searchButton", "sortButton"],
++  },
++  {
++    id: "audit-log",
++    initial: {
++      auditRows: [{ id: "A1", occurredAt: "", actor: "Sample", action: "", target: "" }],
++      auditPage: 2,
++      auditTotal: 42,
++    },
++    field: "actor",
++    contract: ["users.yaml", "/audit-logs", "actor"],
++    api: "Audit.listAuditLogs",
++    operations: ["searchButton", "sortButton", "pageButton"],
++  },
++];
++
++for (const { id, initial, field, api, operations, contract } of screens) {
++  const { example, document } = compileAdmin(id);
++  const setup = () => {
++    const runtime = createCompiledRuntime(example.ir, initial);
++    assert.deepEqual(runtime.send("loadedButton"), []);
++    if (operations.includes("pageButton")) runtime.send("pageInput", { value: 3 });
++    if (operations.includes("sizeButton")) runtime.send("sizeInput", { value: 50 });
++    return runtime;
++  };
++  for (const operation of operations) {
++    test(id + " " + operation + ": 33 UTF-16 units rejected without request or data change", () => {
++      const runtime = setup();
++      for (const query of ["a".repeat(33), "🌸".repeat(16) + "a", "🌸".repeat(17)]) {
++        assert.deepEqual(
++          runtime.send(field, { value: normalizeSearchTerm("\uFEFF  " + query + "\u3000") }),
++          [],
++        );
++        const before = runtime.snapshot();
++        assert.equal(runtime.send(operation), false);
++        assert.deepEqual(runtime.snapshot(), before);
++      }
++    });
++    test(id + " " + operation + ": 32 UTF-16 units and empty string accepted", () => {
++      for (const query of ["a".repeat(32), "🌸".repeat(16), "A b", ""]) {
++        const runtime = setup();
++        runtime.send(field, { value: normalizeSearchTerm("\uFEFF  " + query + "\u3000") });
++        const [request] = runtime.send(operation);
++        assert.equal(request.api, api);
++        assert.equal(request.args[0], query);
++        if (id === "user-list") {
++          assert.deepEqual(
++            request.args.slice(2),
++            {
++              searchButton: [1, 20],
++              sortButton: [2, 20],
++              pageButton: [3, 20],
++              sizeButton: [1, 50],
++            }[operation],
++          );
++        } else if (id !== "role-list") {
++          assert.equal(request.args[2], { searchButton: 1, sortButton: 2, pageButton: 3 }[operation]);
++        }
++      }
++    });
++  }
++  test(id + " projected metadata is optional and has the new limit", () => {
++    const { fields } = document.screen;
++    assert.notEqual(fields[field].required, true);
++    const [rule] = fields[field].validations;
++    assert.equal(rule.rule, "maxLength");
++    assert.equal(rule.value, 32);
++    assert.equal(rule.message, "検索条件は32文字以内で入力してください。");
++    assert.match(document.screen.description, /String.trim\(\)/);
++    assert.match(document.screen.description, /UTF-16/);
++    const [file, path, name] = contract;
++    const openapi = parseYaml(
++      readFileSync(new URL("../../../examples/openapi/" + file, import.meta.url), "utf8"),
++    );
++    const parameter = openapi.paths[path].get.parameters.find((p) => p.name === name);
++    assert.equal(parameter.required, undefined);
++    assert.equal(parameter.schema.maxLength, 32);
++    assert.equal(parameter.schema["x-maxLengthUtf16"], 32);
++    assert.match(parameter.description, /String.trim\(\)/);
++  });
++}
+diff --git a/examples/pages/README.md b/examples/pages/README.md
+new file mode 100644
+index 0000000..2a52117
+--- /dev/null
++++ b/examples/pages/README.md
+@@ -0,0 +1,9 @@
++# 管理画面の一覧検索契約
++
++対象はユーザー一覧の検索キーワード、お知らせ一覧のキーワード、Role一覧のRole名、監査ログの操作者のみ。
++
++- Viewer は入力欄の生の値を保ち、共通アダプター（`search-condition.mjs`）で ECMAScript `String.trim()` による前後の空白除去だけを行って DSL に渡す。内部空白・大小文字は変えない。空白だけの場合は空文字（未入力と同じ）になる。直接 DSL Runtime を呼ぶ場合も、渡す検索語は正規化済みであることが前提。
++- 各画面の DSL の API request action（`fetchUsers`, `fetchRows`, `fetchRoles`, `fetchLogs`）にある `require` が、正規化済み検索語の実行可否の正本。文字数は JS UTF-16 の code-unit length として判定する。空文字と32以下は許可、33以上を拒否する。サロゲートペアは2単位。入力の切り捨てはしない。
++- すべての取得入口（検索、ソート、該当するページ移動、ユーザー一覧の表示件数変更）が同じ request action を実行する。Runtime の拒否は request を返さない。Viewer では結果・ページ・並び順・表示件数を保持し、「検索条件は32文字以内で入力してください。」を role=alert で表示する。次の有効な操作で入力エラーを消す。監査ログの模擬API失敗とそのエラーは別扱いで、拒否された操作で失敗を消費しない。
++- 設計情報の maxLength は正規化した語に対するルールとして request action の IR から投影する。OpenAPI の maxLength はコードポイント単位のため、UTF-16制約を追加で `x-maxLengthUtf16: 32` と parameter description に明記する。APIへは正規化済みの値のみ渡す。
++- 開始日、他の絞り込み、編集のタイトル/本文/氏名等の制約、認可・書込・永続化は対象外。既存のフィルタや結果表示、検索解除、遷移は維持する。
+diff --git a/examples/pages/search-condition.d.mts b/examples/pages/search-condition.d.mts
+new file mode 100644
+index 0000000..4ac2c46
+--- /dev/null
++++ b/examples/pages/search-condition.d.mts
+@@ -0,0 +1,2 @@
++export function normalizeSearchTerm(value: string): string;
++export const searchConditionError: string;
+diff --git a/examples/pages/search-condition.mjs b/examples/pages/search-condition.mjs
+new file mode 100644
+index 0000000..21604c9
+--- /dev/null
++++ b/examples/pages/search-condition.mjs
+@@ -0,0 +1,21 @@
++// The host preserves the raw input in the DOM and sends only the normalized
++// value to the Screen Specification. Length decisions belong to DSL/IR.
++export const normalizeSearchTerm = (value) => value.trim();
++export const searchConditionError = "検索条件は32文字以内で入力してください。";
++
++// The design projection is read-only. Derive the displayed limit from the
++// actual request action's guard, rather than defining another executable rule.
++export function describeSearchCondition(screen, field, action, draft) {
++  const [op, ref, limit] = action.guard;
++  if (op !== "<=" || ref[0] !== "get" || ref[1].join(".") !== draft + ".length" || !Number.isInteger(limit))
++    throw Error("Unsupported search constraint");
++  screen.fields[field].validations = [{ rule: "maxLength", value: limit, message: searchConditionError }];
++  screen.description +=
++    "。検索語は入力値を保持し、ECMAScript String.trim() で前後の空白のみを除去してからAPIへ渡す。" +
++    "内部空白・大小文字は維持し、空文字も許可する。検索・並べ替え・該当するページ移動や表示件数変更では、" +
++    "正規化後のUTF-16コード単位長が" +
++    limit +
++    "以下であれば実行する。" +
++    "上限超過時は入力を切り捨てず、結果・ページ・ソート・表示件数を保持し、API要求せずエラーを表示する。" +
++    "次の有効な操作で入力エラーは消える（API失敗とは別扱い）。";
++}

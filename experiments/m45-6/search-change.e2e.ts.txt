@@ -1,0 +1,203 @@
+import { test, expect, type Page, type Locator } from "@playwright/test";
+
+const errorText = "検索条件は32文字以内で入力してください。";
+const cases = [
+  {
+    id: "user-list",
+    region: "ユーザー検索",
+    label: "検索キーワード",
+    query: "田中",
+    match: "田中太郎",
+    other: "佐藤花子",
+    rows: "li",
+  },
+  {
+    id: "notification-list",
+    region: "お知らせ検索",
+    label: "キーワード",
+    query: "機能",
+    match: "機能追加のお知らせ",
+    other: "定期メンテナンス",
+    rows: "li",
+  },
+  {
+    id: "role-list",
+    region: "Roleの検索",
+    label: "Role名",
+    query: "確認者",
+    match: "確認者",
+    other: "未割当",
+    rows: "li",
+  },
+  {
+    id: "audit-log",
+    region: "監査ログの検索",
+    label: "操作者",
+    query: "山田",
+    match: "山田 太郎",
+    other: "佐藤 葵",
+    rows: "tbody tr",
+  },
+] as const;
+type Case = (typeof cases)[number];
+const search = (ui: Locator) => ui.getByRole("button", { name: "検索する", exact: true });
+const sort = (ui: Locator) => ui.getByRole("button", { name: "並べ替え", exact: true });
+const error = (ui: Locator) => ui.getByRole("alert").filter({ hasText: errorText });
+const rowText = (ui: Locator, c: Case) => ui.locator(c.rows).allTextContents();
+async function open(page: Page, c: Case) {
+  await page.goto("/?screen=" + c.id);
+  const ui = page.getByRole("region", { name: c.region, exact: true });
+  await expect(ui).toBeVisible();
+  await expect(ui).toContainText(c.match);
+  return { ui, input: ui.getByLabel(c.label, { exact: true }) };
+}
+for (const c of cases) {
+  test(c.id + " trims outer Unicode whitespace without changing the draft", async ({ page }) => {
+    const { ui, input } = await open(page, c);
+    const raw = "　 ".repeat(20) + c.query + "　 ";
+    await input.fill(raw);
+    await expect(input).toHaveValue(raw);
+    await search(ui).click();
+    await expect(ui).toContainText(c.match);
+    await expect(ui).not.toContainText(c.other);
+    await expect(input).toHaveValue(raw);
+    await expect(error(ui)).toHaveCount(0);
+  });
+  test(c.id + " whitespace-only explicit search is allowed", async ({ page }) => {
+    const { ui, input } = await open(page, c);
+    const initial = await rowText(ui, c);
+    await input.fill("　 　");
+    await search(ui).click();
+    expect(await rowText(ui, c)).toEqual(initial);
+    await expect(error(ui)).toHaveCount(0);
+  });
+  test(
+    c.id + " rejects 33 UTF16 units on search and sort without changing rows; valid retry works",
+    async ({ page }) => {
+      const { ui, input } = await open(page, c);
+      const initial = await rowText(ui, c);
+      const raw = "あ".repeat(33);
+      await input.fill(raw);
+      await expect(input).toHaveValue(raw);
+      await input.press("Enter");
+      await expect(error(ui)).toBeVisible();
+      expect(await rowText(ui, c)).toEqual(initial);
+      await sort(ui).click();
+      await expect(error(ui)).toBeVisible();
+      expect(await rowText(ui, c)).toEqual(initial);
+      await input.fill("　" + c.query + "　");
+      await search(ui).click();
+      await expect(error(ui)).toHaveCount(0);
+      await expect(ui).toContainText(c.match);
+      await expect(ui).not.toContainText(c.other);
+    },
+  );
+  for (const [kind, value, accepted] of [
+    ["32 BMP", "あ".repeat(32), true],
+    ["16 surrogate pairs", "😀".repeat(16), true],
+    ["17 surrogate pairs", "😀".repeat(17), false],
+  ] as const) {
+    test(c.id + " boundary " + kind, async ({ page }) => {
+      const { ui, input } = await open(page, c);
+      const initial = await rowText(ui, c);
+      await input.fill(value);
+      await expect(input).toHaveValue(value);
+      await search(ui).click();
+      if (accepted) {
+        await expect(ui.locator(c.rows)).toHaveCount(0);
+        await expect(error(ui)).toHaveCount(0);
+      } else {
+        await expect(error(ui)).toBeVisible();
+        expect(await rowText(ui, c)).toEqual(initial);
+      }
+    });
+  }
+}
+test("user list: initial blank explicit search and invalid size selection retain displayed size", async ({
+  page,
+}) => {
+  const c = cases[0];
+  const { ui, input } = await open(page, c);
+  const rows = await rowText(ui, c);
+  await search(ui).click();
+  expect(await rowText(ui, c)).toEqual(rows);
+  const size = ui.getByLabel("表示件数", { exact: true });
+  await expect(size).toHaveValue("20");
+  await input.fill("あ".repeat(33));
+  await size.selectOption("50");
+  await expect(error(ui)).toBeVisible();
+  await expect(size).toHaveValue("20");
+  expect(await rowText(ui, c)).toEqual(rows);
+  await input.fill("　");
+  await size.selectOption("50");
+  await expect(error(ui)).toHaveCount(0);
+  await expect(size).toHaveValue("50");
+});
+test("notification list: invalid pagination retains page and valid retry paginates", async ({ page }) => {
+  await page.addInitScript(() => {
+    const data = Array.from({ length: 22 }, (_, i) => ({
+      id: "M45-" + i,
+      title: "試験通知" + i,
+      body: "本文",
+      status: "published",
+      channel: "web",
+      publishAt: "2026-01-01T00:00:00Z",
+    }));
+    sessionStorage.setItem("screen-spec:notifications:v1", JSON.stringify(data));
+  });
+  await page.goto("/?screen=notification-list");
+  const ui = page.getByRole("region", { name: "お知らせ検索", exact: true });
+  await expect(ui.getByText("22件 · 1ページ")).toBeVisible();
+  const rows = await rowText(ui, cases[1]);
+  const input = ui.getByLabel("キーワード", { exact: true });
+  await input.fill("あ".repeat(33));
+  await ui.getByRole("button", { name: "次へ", exact: true }).click();
+  await expect(error(ui)).toBeVisible();
+  await expect(ui.getByText("22件 · 1ページ")).toBeVisible();
+  expect(await rowText(ui, cases[1])).toEqual(rows);
+  await input.fill("　");
+  await ui.getByRole("button", { name: "次へ", exact: true }).click();
+  await expect(ui.getByText("22件 · 2ページ")).toBeVisible();
+  await expect(ui.locator("li")).toHaveCount(2);
+  await expect(error(ui)).toHaveCount(0);
+});
+test("audit: invalid page and sort preserve page and pending simulated API failure", async ({ page }) => {
+  const c = cases[3];
+  const { ui, input } = await open(page, c);
+  const rows = await rowText(ui, c);
+  const status = ui.getByRole("status");
+  await expect(status).toContainText("1 / 2");
+  const fail = ui.getByLabel("次の取得を失敗させる");
+  await fail.check();
+  await input.fill("あ".repeat(33));
+  await ui.getByRole("button", { name: "次へ", exact: true }).click();
+  await expect(error(ui)).toBeVisible();
+  await expect(fail).toBeChecked();
+  expect(await rowText(ui, c)).toEqual(rows);
+  await expect(status).toContainText("1 / 2");
+  await sort(ui).click();
+  await expect(error(ui)).toBeVisible();
+  await expect(fail).toBeChecked();
+  await input.fill("　");
+  await search(ui).click();
+  await expect(ui.getByRole("alert").filter({ hasText: "取得できませんでした" })).toBeVisible();
+  await expect(error(ui)).toHaveCount(0);
+  await expect(fail).not.toBeChecked();
+  expect(await rowText(ui, c)).toEqual(rows);
+  await ui.getByRole("button", { name: "次へ", exact: true }).click();
+  await expect(status).toContainText("2 / 2");
+  await expect(ui.locator("tbody tr")).toHaveCount(2);
+  await expect(ui.getByRole("alert")).toHaveCount(0);
+});
+test("audit internal whitespace is not collapsed; dates retain normal filter", async ({ page }) => {
+  const c = cases[3];
+  const { ui, input } = await open(page, c);
+  await input.fill("  山田 太郎  ");
+  await ui.getByLabel("開始日", { exact: true }).fill("2026-12-20");
+  await search(ui).click();
+  await expect(ui.locator("tbody tr")).toHaveCount(2);
+  await input.fill("山田  太郎");
+  await search(ui).click();
+  await expect(ui.locator("tbody tr")).toHaveCount(0);
+  await expect(error(ui)).toHaveCount(0);
+});

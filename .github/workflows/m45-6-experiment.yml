@@ -1,0 +1,85 @@
+name: M45-6 isolated legacy comparison
+
+on:
+  push:
+    branches: [experiment/m45-6-legacy-eval-20261228]
+  pull_request:
+    branches: [experiment/m45-6-legacy-baseline-20261228]
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    name: evaluate-${{ matrix.method }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [baseline, A, B, C]
+    timeout-minutes: 25
+    env:
+      METHOD: ${{ matrix.method }}
+      SCREEN_SPEC_COMPILER: ${{ github.workspace }}/crates/screen-model/target/debug/screen-check
+      SCREEN_CHECK: ${{ github.workspace }}/crates/screen-model/target/debug/screen-check
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Apply candidate only in runner
+        run: |
+          git rev-parse HEAD
+          if [ "$METHOD" != baseline ]; then
+            git apply --check "experiments/m45-6/$METHOD.patch"
+            git apply "experiments/m45-6/$METHOD.patch"
+            git diff --stat
+          fi
+          cp experiments/m45-6/search-change.e2e.ts.txt apps/viewer/e2e/m45-legacy-search.e2e.ts
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        id: install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build offline compiler and packages
+        id: build
+        run: |
+          cargo build --manifest-path crates/screen-model/Cargo.toml --bin screen-check --locked --offline
+          pnpm run build:packages
+      - name: Repository CI checks
+        id: check
+        run: pnpm run check:ci
+      - name: Check built CLI against offline compiler
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          node --test packages/cli/test/screen.e2e.mjs
+          if [ -f packages/cli/test/admin-search.node-test.mjs ]; then node --test packages/cli/test/admin-search.node-test.mjs; fi
+      - name: Build real Viewer
+        id: viewer
+        if: always() && steps.build.outcome == 'success'
+        run: pnpm --filter @screen-spec/viewer run build
+      - name: Install Chromium
+        id: browser
+        if: always() && steps.viewer.outcome == 'success'
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: Original browser regression suites
+        if: always() && steps.browser.outcome == 'success'
+        run: pnpm exec playwright test users.e2e.ts notifications.e2e.ts roles.e2e.ts audit.e2e.ts --workers=1 --retries=0 --reporter=line
+      - name: Independent real browser acceptance
+        if: always() && steps.browser.outcome == 'success'
+        run: |
+          if [ "$METHOD" = baseline ]; then
+            set +e
+            pnpm exec playwright test m45-legacy-search.e2e.ts --grep 'trims outer|rejects 33' --workers=1 --retries=0 --reporter=line
+            rc=$?
+            set -e
+            if [ "$rc" = 0 ]; then echo "Unexpected green baseline"; exit 1; fi
+            echo "Expected old-version rejection, inspect test logs for exact cause."
+          else
+            pnpm exec playwright test m45-legacy-search.e2e.ts --workers=1 --retries=0 --reporter=line
+          fi
