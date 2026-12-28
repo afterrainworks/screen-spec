@@ -1,0 +1,9 @@
+{
+  "total": 5184,
+  "different": 576,
+  "permissionOrBodyDiff": 0,
+  "nonPermitDiff": 576,
+  "generatedVsManual": {
+    "DENY / INVALID": 576
+  }
+}

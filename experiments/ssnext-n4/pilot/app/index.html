@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TR01 ｜ 連絡先変更の模擬取引</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f7;color:#193549;font:16px/1.6 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:28px 18px}
+header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p{margin:0 0 10px}h1{font-size:26px}h2{font-size:18px}
+small{color:#506676}section{background:white;padding:20px;margin:16px 0;border:1px solid #d4dde3;border-radius:10px}
+button,input,select{font:inherit;padding:8px 12px;border:1px solid #8da5b2;border-radius:5px;color:inherit;background:white}
+button{cursor:pointer}button.primary{background:#006458;color:white;border-color:#006458}
+label{display:block;margin-bottom:12px}input[type=text]{display:block;width:100%}
+output{display:block;padding:12px 16px;background:#d9eeed;border-left:4px solid #006458;overflow-wrap:anywhere}
+strong{overflow-wrap:anywhere}#history{font-size:14px}
+</style>
+<main>
+<header><div><small>TR01　／　顧客 C001　／　改訂 2</small><h1>連絡先変更</h1></div>
+<button id="reset">模擬取引を初期化</button></header>
+<p>検証用の模擬画面です。架空データだけを使用してください。保存先はこのブラウザ内です。</p>
+<section>
+<div class="row"><h2>本登録 <small id="version"></small></h2><span id="status"></span></div>
+<strong id="current"></strong>
+<p>申請内容　<strong id="pending"></strong></p>
+<small id="history"></small>
+</section>
+<output id="message" aria-live="polite"></output>
+<section id="draft">
+<h2>申請者 A　／　変更内容</h2>
+<label>氏名<input type="text" id="name" value="試験 太郎"></label>
+<label>予備メール<input type="text" id="alt" value="test@example.invalid"></label>
+<div class="row">
+<button class="primary" id="submit">申請する</button>
+<button id="timeout">応答不明を再現</button>
+</div>
+</section>
+<section id="lookup" hidden>
+<h2>申請者 A　／　結果照会</h2>
+<p id="attempt"></p>
+<label>照会結果
+<select id="evidence">
+<option value="old">前回の失敗</option><option value="failed">今回の失敗</option>
+<option value="done">今回の成功</option><option value="none">証跡なし</option>
+</select></label>
+<label><input type="checkbox" id="confirmed"> 申請者が再申請を確認した</label>
+<label>再確認者 <select id="review"><option value="">未確認</option><option>A</option><option>B</option></select></label>
+<button class="primary" id="retry">照会し、許可時に再申請</button>
+</section>
+<section id="approval" hidden>
+<h2>承認待ち　／　申請者 A</h2>
+<label>承認操作を行う人 <select id="actor"><option>A</option><option>B</option></select></label>
+<label><input type="checkbox" id="checked"> 本登録と申請内容の差分を確認した</label>
+<button class="primary" id="approve">承認する</button>
+</section>
+</main>
+<script type="module">
+import { decide } from './decision.mjs'
+const el = id => document.getElementById(id)
+const key = 'TR01.mock.r2'
+const start = () => ({version:'v1', current:{name:'試験 一郎',alt:'old@example.invalid'},
+  pending:null, unresolved:null, reservations:0, approvedBy:null, message:'変更内容を入力してください。'})
+let state = JSON.parse(localStorage.getItem(key)) ?? start()
+const show = body => body ? body.name + '　／　' + (body.alt ?? 'メールなし') : 'なし'
+function render() {
+  el('current').textContent = show(state.current)
+  el('pending').textContent = show(state.pending || state.unresolved)
+  el('version').textContent = state.version
+  el('status').textContent = state.pending ? '承認待ち' : state.unresolved ? '結果不明' : state.approvedBy ? '承認済み' : '下書き'
+  el('history').textContent = '今回の予約回数 ' + state.reservations + (state.approvedBy ? '　承認者 ' + state.approvedBy : '')
+  el('message').textContent = state.message
+  el('draft').hidden = Boolean(state.pending || state.unresolved || state.approvedBy)
+  el('lookup').hidden = !state.unresolved
+  el('approval').hidden = !state.pending
+  el('attempt').textContent = '今回 T2　／　前回 T1　（同じ操作 O1）'
+}
+function save(message) {
+  state.message = message
+  localStorage.setItem(key, JSON.stringify(state))
+  render()
+}
+function common(op, actor='A') {
+  return {op, actor, authorized:true, status:state.pending ? 'pending':'draft',
+    target:'C001', version:state.version, expected:'v1'}
+}
+function submit(timeout) {
+  const result = decide({...common('submit'), name:el('name').value, alt:el('alt').value})
+  if (result.code !== 'SUBMIT') return save(result.code + '　入力内容を確認してください。')
+  state.reservations++
+  if (timeout) state.unresolved = result.body
+  else state.pending = result.body
+  save(timeout ? 'SUBMIT　応答不明です。今回の結果を照会してください。' : 'SUBMIT　承認まで本登録は変わりません。')
+}
+el('submit').onclick = () => submit(false)
+el('timeout').onclick = () => submit(true)
+el('retry').onclick = () => {
+  const request = {...common('retry'), attempt:'T2', operation:'O1'}
+  const kind = el('evidence').value
+  const record = {actor:request.actor,target:request.target,version:request.version,operation:request.operation,
+    attempt:kind === 'old' ? 'T1' : request.attempt,kind:'submit',outcome:kind === 'old' ? 'failed' : kind}
+  const {code} = decide({...request,evidence:kind === 'none' ? [] : [record],
+    confirmed:el('confirmed').checked,reviewedBy:el('review').value})
+  if (code !== 'RETRY' && code !== 'DONE') return save(code + '　再申請を保留しました。')
+  if (code === 'RETRY') state.reservations++
+  state.pending = state.unresolved
+  state.unresolved = null
+  save(code === 'RETRY' ? 'RETRY　再申請しました。承認待ちです。' : 'DONE　成功を確認しました。再送していません。')
+}
+el('approve').onclick = () => {
+  const actor = el('actor').value
+  const {code} = decide({...common('approve',actor), applicant:'A',diffChecked:el('checked').checked})
+  if (code !== 'APPROVE') return save(code + '　別人による差分確認と承認が必要です。')
+  state.current = state.pending
+  state.pending = null
+  state.version = 'v2'
+  state.approvedBy = actor
+  save('APPROVE　本登録を更新しました。')
+}
+el('reset').onclick = () => { localStorage.removeItem(key); location.reload() }
+render()
+</script>
+</html>

@@ -1,0 +1,2 @@
+PASS app/manual.mjs | submit → approve → reload | stale HOLD → RETRY → approve → reload | DONE without resend
+PASS app/generated.mjs | submit → approve → reload | stale HOLD → RETRY → approve → reload | DONE without resend
