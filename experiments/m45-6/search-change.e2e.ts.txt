@@ -121,7 +121,8 @@ test("user list: initial blank explicit search and invalid size selection retain
   const rows = await rowText(ui, c);
   await search(ui).click();
   expect(await rowText(ui, c)).toEqual(rows);
-  const size = ui.getByLabel("表示件数", { exact: true });
+  const size = ui.locator("label").filter({ hasText: "表示件数" }).getByRole("combobox");
+  await expect(size).toHaveCount(1);
   await expect(size).toHaveValue("20");
   await input.fill("あ".repeat(33));
   await size.selectOption("50");
