@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { createServer as secureServer } from "node:https";
+import { readFileSync, existsSync, openSync, closeSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { promisify, isDeepStrictEqual as same } from "node:util";
 import { DatabaseSync } from "node:sqlite";
@@ -12,8 +13,34 @@ process.umask(0o077);
 const file = process.argv[2],
   port = Number(process.argv[3] ?? 4318);
 const read = (path) => readFileSync(new URL("../web/" + path, import.meta.url));
-const dbName = JSON.parse(readFileSync(file, "utf8")).database;
-const db = new DatabaseSync(resolve(dirname(file), dbName));
+const initial = JSON.parse(readFileSync(file, "utf8"));
+const dbName = initial.database;
+const pathOf = (name) => resolve(dirname(file), name);
+const dbPath = pathOf(dbName);
+const tls = initial.tls;
+const secure = tls !== undefined;
+const transport = secure
+  ? {
+      key: readFileSync(pathOf(tls.key)),
+      cert: readFileSync(pathOf(tls.cert)),
+      ca: readFileSync(pathOf(tls.ca)),
+      requestCert: true,
+      rejectUnauthorized: true,
+      minVersion: "TLSv1.2",
+    }
+  : null;
+const ttl = initial.sessionMinutes ?? 480;
+if (!Number.isInteger(ttl) || ttl < 1 || ttl > 480) throw Error("Invalid sessionMinutes");
+const init = process.argv[4] === "--init";
+if (init && ["-wal", "-shm", "-journal"].some((s) => existsSync(dbPath + s)))
+  throw Error("Existing database files");
+if (init) closeSync(openSync(dbPath, "wx", 0o600));
+else if (!statSync(dbPath).size) throw Error("Empty database");
+const db = new DatabaseSync(dbPath);
+if (!init) {
+  db.prepare("SELECT seq FROM revisions LIMIT 1").get();
+  db.prepare("SELECT key FROM images LIMIT 1").get();
+}
 db.exec(`
 PRAGMA journal_mode=WAL;
 PRAGMA synchronous=FULL;
@@ -22,6 +49,7 @@ CREATE TABLE IF NOT EXISTS revisions(
  seq INTEGER PRIMARY KEY,project TEXT NOT NULL,id TEXT NOT NULL,rev INTEGER NOT NULL,
  actor TEXT NOT NULL,at TEXT NOT NULL,request TEXT NOT NULL,digest TEXT NOT NULL,body TEXT NOT NULL,
  UNIQUE(project,id,rev),UNIQUE(project,actor,request));
+CREATE TABLE IF NOT EXISTS draft_keys(project TEXT,user TEXT,secret TEXT NOT NULL,PRIMARY KEY(project,user));
 CREATE TABLE IF NOT EXISTS images(project TEXT,key TEXT,value TEXT,w INTEGER,h INTEGER,PRIMARY KEY(project,key));
 `);
 const q = (sql) => db.prepare(sql);
@@ -40,6 +68,8 @@ function member(user) {
   const m = matches[0];
   if (
     config.database !== dbName ||
+    !same(config.tls, tls) ||
+    (config.sessionMinutes ?? 480) !== ttl ||
     matches.length !== 1 ||
     !keyPattern.test(user) ||
     !keyPattern.test(m.project) ||
@@ -53,9 +83,22 @@ function member(user) {
 function publicUser({ user, role, project }) {
   return { user, role, project };
 }
+function certificate(req, m) {
+  if (
+    secure &&
+    (!req.socket.authorized ||
+      !m.fingerprint256 ||
+      req.socket.getPeerCertificate().fingerprint256 !== m.fingerprint256)
+  )
+    authFail();
+}
 function identity(req, session, allowSwitch) {
   const entry = sessions.get(session);
-  if (!entry || entry.expires < Date.now()) authFail();
+  if (!entry || entry.expires <= Date.now()) {
+    sessions.delete(session);
+    authFail();
+  }
+  certificate(req, entry.m);
   let current;
   try {
     current = member(entry.m.user);
@@ -75,10 +118,11 @@ function identity(req, session, allowSwitch) {
   return publicUser(current);
 }
 const hashPassword = promisify(scrypt);
-async function login({ user, password }) {
+async function login(req, { user, password }) {
   if (typeof user !== "string" || typeof password !== "string" || !password || password.length > 512)
     authFail();
   const m = member(user);
+  certificate(req, m);
   const a = attempts.get(user);
   if (a?.until > Date.now() && a.count >= 6) fail(429, "しばらく待ってから再試行してください");
   attempts.set(
@@ -94,7 +138,7 @@ async function login({ user, password }) {
   attempts.delete(user);
   for (const [key, value] of sessions) if (value.expires < Date.now()) sessions.delete(key);
   const token = randomBytes(32).toString("hex");
-  sessions.set(token, { m, expires: Date.now() + 8 * 3600000 });
+  sessions.set(token, { m, expires: Date.now() + ttl * 60000 });
   return { token, account: publicUser(m) };
 }
 const idPattern = /^[A-Z][A-Z0-9_-]{1,19}$/;
@@ -304,7 +348,7 @@ function roster(project, tag) {
   rosterCache.set(project, { tag, bytes });
   return bytes;
 }
-const server = createServer(async (req, res) => {
+const handle = async (req, res) => {
   const json = "application/json; charset=utf-8";
   const send = (status, data, type = json) => {
     res.writeHead(status, {
@@ -318,7 +362,7 @@ const server = createServer(async (req, res) => {
   };
   try {
     const host = "127.0.0.1:" + server.address().port;
-    const origin = "http://" + host;
+    const origin = (secure ? "https://" : "http://") + host;
     const write = req.method !== "GET";
     if (
       req.headers.host !== host ||
@@ -359,15 +403,26 @@ const server = createServer(async (req, res) => {
       }
       if (!body || typeof body !== "object") invalid();
     }
-    const cookie = "; HttpOnly; SameSite=Strict; Path=/api";
+    const cookie = "; HttpOnly; SameSite=Strict; Path=/api" + (secure ? "; Secure" : "");
     if (route === "POST /api/login") {
-      const { token, account } = await login(body);
+      const { token, account } = await login(req, body);
       sessions.delete(session);
       res.setHeader("Set-Cookie", "ssTeam=" + token + cookie);
       return send(200, account);
     }
     const a = identity(req, session, route === "GET /api/session");
     switch (route) {
+      case "GET /api/draft-key": {
+        q("INSERT OR IGNORE INTO draft_keys VALUES(?,?,?)").run(
+          a.project,
+          a.user,
+          randomBytes(32).toString("base64"),
+        );
+        return send(
+          200,
+          q("SELECT secret FROM draft_keys WHERE project=? AND user=?").get(a.project, a.user),
+        );
+      }
       case "GET /api/session":
         return send(200, a);
       case "POST /api/logout":
@@ -411,5 +466,8 @@ const server = createServer(async (req, res) => {
   } catch (e) {
     send(e.status || 500, { error: e.status ? e.message : "処理を完了できませんでした", ...e.info });
   }
-});
-server.listen(port, "127.0.0.1", () => console.log("http://127.0.0.1:" + server.address().port));
+};
+const server = secure ? secureServer(transport, handle) : createServer(handle);
+server.listen(port, "127.0.0.1", () =>
+  console.log((secure ? "https" : "http") + "://127.0.0.1:" + server.address().port),
+);
