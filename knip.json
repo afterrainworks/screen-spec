@@ -3,6 +3,7 @@
   "workspaces": {
     "next/npm": { "entry": ["main.tsx", "plugin/plugin.js"], "project": ["*.tsx", "*.mjs", "bin/*.mjs", "plugin/*.js"] },
     ".": {
+      "ignoreBinaries": ["openssl"],
       "entry": [".codex/hooks/lint-*.mjs", "scripts/performance.mjs", "scripts/runtime-performance.mjs", "scripts/measure-project.mjs", "scripts/scale-report.mjs"],
       "project": ["scripts/**/*.mjs", ".codex/hooks/**/*.mjs", "*.ts"]
     },
