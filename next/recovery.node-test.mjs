@@ -23,7 +23,7 @@ test("保存失敗・再起動・応答喪失・版競合・権限と画面幅",
   });
   const config = () => writeFileSync(file, JSON.stringify({ database: "test.sqlite", users }));
   config();
-  const child = spawn(process.execPath, ["next/npm/bin/team.mjs", file, "0"]);
+  const child = spawn(process.execPath, ["next/npm/bin/team.mjs", file, "0", "--init"]);
   let context;
   const launch = async (width) => {
     context = await chromium.launchPersistentContext(join(dir, "profile"), {
@@ -101,6 +101,40 @@ test("保存失敗・再起動・応答喪失・版競合・権限と画面幅",
   await purpose().fill("要復旧");
   await p.getByText("保存停止", { exact: true }).waitFor();
   assert.equal(current().d.purpose, "応答喪失");
+  const raw = await p.evaluate(
+    () => Object.entries(localStorage).find(([k]) => k.startsWith("ss:pending:"))?.[1],
+  );
+  assert.ok(raw && !raw.includes("要復旧") && JSON.parse(raw).sealed);
+  await p.evaluate(async () => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith("ss:pending:"));
+    const bad = key + "-bad";
+    localStorage.setItem(bad, localStorage.getItem(key));
+    const expired = key + "-expired";
+    const { secret } = await (
+      await fetch("/api/draft-key", { headers: { "X-Screen-User": "a", "X-Screen-Project": "EC" } })
+    ).json();
+    const k = await crypto.subtle.importKey(
+      "raw",
+      Uint8Array.from(atob(secret), (c) => c.charCodeAt(0)),
+      "AES-GCM",
+      false,
+      ["encrypt"],
+    );
+    const iv = crypto.getRandomValues(new Uint8Array(12)),
+      e = new TextEncoder();
+    const data = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: e.encode(expired) },
+      k,
+      e.encode(JSON.stringify({ row: { d: {} }, at: 1 })),
+    );
+    localStorage.setItem(
+      expired,
+      JSON.stringify({
+        iv: btoa(String.fromCharCode(...iv)),
+        sealed: btoa(String.fromCharCode(...new Uint8Array(data))),
+      }),
+    );
+  });
   await context.close();
   p = await launch(390);
   await login("b");
@@ -110,6 +144,12 @@ test("保存失敗・再起動・応答喪失・版競合・権限と画面幅",
   await login("a");
   await layout();
   p.once("dialog", (d) => d.accept());
+  await btn("下書きを復旧").waitFor();
+  assert.deepEqual(
+    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith("-expired"))),
+    [],
+  );
+  assert.ok(await p.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith("-bad"))));
   await btn("下書きを復旧").click();
   await saved();
   assert.equal(current().d.purpose, "要復旧");

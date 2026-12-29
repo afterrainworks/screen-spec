@@ -1,9 +1,10 @@
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomBytes, randomUUID, scryptSync } from "node:crypto";
-import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,8 +56,10 @@ function row(index) {
   };
 }
 const serverPath = fileURLToPath(new URL("./npm/bin/team.mjs", import.meta.url));
-async function start(path) {
-  const child = spawn(process.execPath, [serverPath, path, "0"], { stdio: ["ignore", "pipe", "inherit"] });
+async function start(path, init = false) {
+  const child = spawn(process.execPath, [serverPath, path, "0", ...(init ? ["--init"] : [])], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   const [msg] = await Promise.race([
     once(child.stdout, "data"),
     once(child, "exit").then(() => {
@@ -114,7 +117,7 @@ async function seed(url) {
 if (process.argv.includes("--fixture")) {
   const path = "fixture.json";
   writeFileSync(path, JSON.stringify({ users, database: "fixture.sqlite" }), { mode: 0o600, flag: "wx" });
-  const s = await start(path);
+  const s = await start(path, true);
   try {
     await seed(s.url);
   } finally {
@@ -129,7 +132,7 @@ if (process.argv.includes("--fixture")) {
       const path = join(dir, "config.json");
       const config = () => writeFileSync(path, JSON.stringify({ users, database: "store.sqlite" }));
       config();
-      let s = await start(path);
+      let s = await start(path, true);
       t.after(async () => {
         await s.close();
         rmSync(dir, { recursive: true, force: true });
@@ -255,6 +258,64 @@ if (process.argv.includes("--fixture")) {
       assert.equal(leak.length, 0);
       await reader("rows", undefined, 403, { "X-Screen-Project": "Other" });
       await reader("rows", undefined, 403, { "X-Screen-User": "" });
+      const cli = fileURLToPath(new URL("./vault.mjs", import.meta.url));
+      const run = (...args) =>
+        execFileSync(process.execPath, [cli, ...args], { cwd: dir, stdio: "pipe" }).toString();
+      const missing = join(dir, "store-missing.json");
+      writeFileSync(missing, JSON.stringify({ users, database: "missing.db" }));
+      assert.throws(
+        () => execFileSync(process.execPath, [serverPath, missing, "0"], { stdio: "pipe", timeout: 2000 }),
+        (e) => e.status === 1,
+      );
+      assert.equal(existsSync(join(dir, "missing.db")), false);
+      run("keygen", "key");
+      run("keygen", "wrong");
+      const draftKey = await a("draft-key");
+      const t0 = performance.now();
+      console.log(run("backup", "store.sqlite", "key", "archive"));
+      console.log("snapshot ms", performance.now() - t0);
+      assert.throws(() => run("backup", "store.sqlite", "key", "archive"));
+      const data = readFileSync(join(dir, "archive"));
+      assert.equal(data.includes(Buffer.from(value)), false);
+      data[40] ^= 1;
+      writeFileSync(join(dir, "corrupt"), data);
+      assert.throws(() => run("restore", "corrupt", "key", "bad"));
+      assert.throws(() => run("restore", "archive", "wrong", "bad"));
+      assert.equal(existsSync(join(dir, "bad")), false);
+      assert.throws(() => run("restore", "archive", "key", "store.sqlite"));
+      function dump(dbName) {
+        const db = new DatabaseSync(join(dir, dbName), { readOnly: true });
+        try {
+          return ["revisions", "images", "draft_keys"].map((name) =>
+            db.prepare("SELECT * FROM " + name + " ORDER BY rowid").all(),
+          );
+        } finally {
+          db.close();
+        }
+      }
+      const complete = dump("store.sqlite");
+      const expected = await reader("rows"),
+        hist = await reader("history?id=S001");
+      await write(a, actual[10]);
+      const tr = performance.now();
+      console.log(run("restore", "archive", "key", "new.sqlite"));
+      console.log("restore ms", performance.now() - tr);
+      assert.deepEqual(dump("new.sqlite"), complete);
+      const nextPath = join(dir, "new.json");
+      writeFileSync(nextPath, JSON.stringify({ users, database: "new.sqlite" }));
+      const restored = await start(nextPath);
+      try {
+        const read = await client(restored.url, "reader");
+        assert.deepEqual(await read("rows"), expected);
+        assert.deepEqual(await read("history?id=S001"), hist);
+        assert.equal((await read("images?key=" + key)).value, value);
+        const author = await client(restored.url, "d01");
+        assert.deepEqual(await author("draft-key"), draftKey);
+        assert.deepEqual(await write(author, rows[0], 200, retries), saved);
+        assert.equal((await write(author, actual[10])).rev, actual[10].rev + 1);
+      } finally {
+        await restored.close();
+      }
       await a("logout", {}, 200, {}, "POST");
       await a("rows", undefined, 401);
       users[1].role = "reader";

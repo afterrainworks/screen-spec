@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { DatabaseSync, backup } from "node:sqlite";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect } from "@playwright/test";
@@ -27,7 +28,12 @@ async function startTeam(t) {
   });
   const config = JSON.parse(await readFile(new URL("../fixture.json", import.meta.url), "utf8"));
   config.database = join(dir, "fixture.sqlite");
-  await copyFile(new URL("../fixture.sqlite", import.meta.url), config.database);
+  const db = new DatabaseSync(new URL("../fixture.sqlite", import.meta.url), { readOnly: true });
+  try {
+    await backup(db, config.database);
+  } finally {
+    db.close();
+  }
   const file = join(dir, "fixture.json");
   await writeFile(file, JSON.stringify(config), { mode: 0o600 });
   const probe = createServer();
