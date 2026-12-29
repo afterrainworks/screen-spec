@@ -1,6 +1,6 @@
 # M31.6　エラーから戻れるかを調べる
 
-[Issue #93](https://github.com/itwillrain/screen-spec/issues/93) の実装は Rust の screen-check。入力は [CSV 取込モデル](../../examples/yabane/exchange.screen) と同じ形式の .screen ファイル。YAMLやブラウザの検証範囲は[導入評価](yabane-review.md)を参照。
+[Issue #93](https://github.com/afterrainworks/screen-spec/issues/93) の実装は Rust の screen-check。入力は [CSV 取込モデル](../../examples/yabane/exchange.screen) と同じ形式の .screen ファイル。YAMLやブラウザの検証範囲は[導入評価](yabane-review.md)を参照。
 
 ## 再現手順
 

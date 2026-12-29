@@ -1,12 +1,12 @@
 # 操作と応答をひとまとまりで読む
 
-[M34.1 #118](https://github.com/itwillrain/screen-spec/issues/118) の第4案。[前案](cart-syntax.md)で残った `call reject` の読みづらさを解消し、ECと室内機器の例に共通する文法を定義する。ここでの文法は比較用。Rustで限定した照合を開始。公開CLIとViewerには未接続。
+[M34.1 #118](https://github.com/afterrainworks/screen-spec/issues/118) の第4案。[前案](cart-syntax.md)で残った `call reject` の読みづらさを解消し、ECと室内機器の例に共通する文法を定義する。ここでの文法は比較用。Rustで限定した照合を開始。公開CLIとViewerには未接続。
 
 ## 採用した非同期処理の規則
 
-- [#129](https://github.com/itwillrain/screen-spec/issues/129)　call の先頭に concurrency latest または concurrency reject を1つ書く。
-- [#130](https://github.com/itwillrain/screen-spec/issues/130)　変更系の成否不明は unknown に分ける。再送前に外部の状態を照合する。
-- [#131](https://github.com/itwillrain/screen-spec/issues/131)　同時実行の範囲は画面インスタンスと操作IDで決まる。対象別に分ける場合だけ key を加える。以下の具体的な引数表記は試案。
+- [#129](https://github.com/afterrainworks/screen-spec/issues/129)　call の先頭に concurrency latest または concurrency reject を1つ書く。
+- [#130](https://github.com/afterrainworks/screen-spec/issues/130)　変更系の成否不明は unknown に分ける。再送前に外部の状態を照合する。
+- [#131](https://github.com/afterrainworks/screen-spec/issues/131)　同時実行の範囲は画面インスタンスと操作IDで決まる。対象別に分ける場合だけ key を加える。以下の具体的な引数表記は試案。
 
 [設計検証の再現手順](action-experiments.md)では構文の受理と実行時の判定を分けて確認できる。
 

@@ -9,7 +9,7 @@
 ```sh
 dir=experiments/m34-evaluation
 pnpm exec playwright install chromium
-url=https://itwillrain.github.io/screen-spec/viewer/
+url=https://afterrainworks.github.io/screen-spec/viewer/
 node "$dir/csv-browser.mjs" "$url"
 node "$dir/csv-browser.mjs" "$url" --require-late-success
 ```

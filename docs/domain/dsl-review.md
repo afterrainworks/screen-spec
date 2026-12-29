@@ -1,6 +1,6 @@
 # 反映ボタンから考える Screen Spec の書き方
 
-[言語設計 #118](https://github.com/itwillrain/screen-spec/issues/118) の比較案。記法は未採用で、以下の候補は現行パーサーに渡せない。[ADR 0016](../decisions/0016-dsl-compiler.md) の処理系選定は維持する。[移行 #116](https://github.com/itwillrain/screen-spec/issues/116) で扱う正本は増やさない。
+[言語設計 #118](https://github.com/afterrainworks/screen-spec/issues/118) の比較案。記法は未採用で、以下の候補は現行パーサーに渡せない。[ADR 0016](../decisions/0016-dsl-compiler.md) の処理系選定は維持する。[移行 #116](https://github.com/afterrainworks/screen-spec/issues/116) で扱う正本は増やさない。
 
 ## 「反映できるのはいつか」を一か所で読めるか
 

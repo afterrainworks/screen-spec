@@ -1,6 +1,6 @@
 # 搬入確認を追加する変更実験
 
-[実務評価 #123](https://github.com/itwillrain/screen-spec/issues/123) と [保守コスト #124](https://github.com/itwillrain/screen-spec/issues/124) の予行。比較するのは、既存の購入条件に入力と判定を追加して [共通受入試験](acceptance.mjs) を通す作業。Viewerやブラウザは使わない。
+[実務評価 #123](https://github.com/afterrainworks/screen-spec/issues/123) と [保守コスト #124](https://github.com/afterrainworks/screen-spec/issues/124) の予行。比較するのは、既存の購入条件に入力と判定を追加して [共通受入試験](acceptance.mjs) を通す作業。Viewerやブラウザは使わない。
 
 ## 参加者に渡す課題
 

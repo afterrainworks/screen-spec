@@ -2,7 +2,7 @@
 
 ## M19　言語仕様の再設計
 
-[Issue #58](https://github.com/itwillrain/screen-spec/issues/58) では、同じ規則で検証と実行ができるかを比較する。[1操作の意味と中間表現の案](docs/domain/semantics.md) に3画面の判定例と検証範囲を記載した。
+[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) では、同じ規則で検証と実行ができるかを比較する。[1操作の意味と中間表現の案](docs/domain/semantics.md) に3画面の判定例と検証範囲を記載した。
 
 [M12 の型と変換境界・比較結果](docs/domain/screen-values.md) ／ [M13 の実行規則](docs/domain/transitions.md) ／ [M14 の探索と反例](docs/domain/sequence-search.md) ／ [M15 の API 契約照合](docs/domain/api-contract.md) ／ [M16 の生成と実行](docs/domain/typescript-runtime.md) ／ [M17 の React 連携](docs/domain/react-exchange.md) ／ [M18 の性能と互換性](docs/domain/performance.md)
 
@@ -14,14 +14,14 @@ Screen Spec はフロントエンドの振る舞いを記述し、検証し、�
 
 | 計画 | 設計上の問い | 完了条件 |
 | --- | --- | --- |
-| [M11 言語設計の原則・責務・意味論](https://github.com/itwillrain/screen-spec/issues/28) | 画面の振る舞いをどこまで仕様で決めるか | Souther・OpenAPI・デザイン・UI 実装との責務を明文化する。ユーザー編集と Yabane の CSV 再読込（[#27](https://github.com/itwillrain/screen-spec/issues/27)）で、入力・状態・操作・観測結果を判定表にし、v0.1 で検証できる範囲と不足を示す。 |
-| [M12 型システムとデータモデル](https://github.com/itwillrain/screen-spec/issues/29) | 入力値と実効値の取り違えを検出できるか | Yabane の空欄・未指定・null・明示 0 を区別し、入力・下書き・反映値の型と変換境界を定義する。不正な受け渡しを位置と理由付きで検出し、代表例の振る舞いをテストする。 |
-| [M13 状態・イベント・副作用の実行モデル](https://github.com/itwillrain/screen-spec/issues/30) | 操作の結果を再現できるか | 同じ状態・入力・外部結果から同じ次状態と副作用の要求を導く。CSV の読込開始・成功・失敗を実通信なしで再現し、期待値を独立に照合する。 |
-| [M14 連続操作と不変条件の形式検証](https://github.com/itwillrain/screen-spec/issues/31) | どの操作列で不変条件が破れるか | CSV 成功→再読込失敗→旧候補の反映を許す仕様で反例の操作列を返し、修正版で再検証する。探索深さ・件数・判定不能を表示し、上限到達時に全経路の安全を断定しない。 |
-| [M15 API 契約との整合性検証](https://github.com/itwillrain/screen-spec/issues/32) | API 変更でどの項目や操作が壊れるか | 既存の apiBindings を起点に OpenAPI と画面の型・必須性・エラー処理を照合する。ユーザー編集と Yabane の保存競合で、意図した不整合の位置を特定し、修正後に解消する。 |
-| [M16 TypeScript コンパイラ・Runtime](https://github.com/itwillrain/screen-spec/issues/33) | 仕様から型と振る舞いを利用できるか | 型・操作可否・遷移を TypeScript から利用する最小構成を試作し、core と同じ判定表で一致を確認する。生成時間・転送量・初期化と操作時間を計測し、生成コードと Runtime の分担を決める。 |
-| [M17 React 連携・Yabane への実践適用](https://github.com/itwillrain/screen-spec/issues/34) | 画面の条件を二重管理せず実装できるか | React の小さなアダプターで Yabane の代表操作を試し、描画と外部 I/O を分離する。既存の振る舞いと照合し、手書きの重複・導入工数・操作性能の差を記録する。 |
-| [M18 開発体験・性能・品質の成熟](https://github.com/itwillrain/screen-spec/issues/35) | 実案件で継続的に使えるか | 小規模・大規模の固定例で検証・ビルド・実行の時間とメモリを比較し、回帰を判断する基準を決める。初見の利用者が仕様作成から診断・修正まで再現できる手順を整え、稼働開始に向けて互換性を保証する範囲と検査方法を決める。 |
+| [M11 言語設計の原則・責務・意味論](https://github.com/afterrainworks/screen-spec/issues/28) | 画面の振る舞いをどこまで仕様で決めるか | Souther・OpenAPI・デザイン・UI 実装との責務を明文化する。ユーザー編集と Yabane の CSV 再読込（[#27](https://github.com/afterrainworks/screen-spec/issues/27)）で、入力・状態・操作・観測結果を判定表にし、v0.1 で検証できる範囲と不足を示す。 |
+| [M12 型システムとデータモデル](https://github.com/afterrainworks/screen-spec/issues/29) | 入力値と実効値の取り違えを検出できるか | Yabane の空欄・未指定・null・明示 0 を区別し、入力・下書き・反映値の型と変換境界を定義する。不正な受け渡しを位置と理由付きで検出し、代表例の振る舞いをテストする。 |
+| [M13 状態・イベント・副作用の実行モデル](https://github.com/afterrainworks/screen-spec/issues/30) | 操作の結果を再現できるか | 同じ状態・入力・外部結果から同じ次状態と副作用の要求を導く。CSV の読込開始・成功・失敗を実通信なしで再現し、期待値を独立に照合する。 |
+| [M14 連続操作と不変条件の形式検証](https://github.com/afterrainworks/screen-spec/issues/31) | どの操作列で不変条件が破れるか | CSV 成功→再読込失敗→旧候補の反映を許す仕様で反例の操作列を返し、修正版で再検証する。探索深さ・件数・判定不能を表示し、上限到達時に全経路の安全を断定しない。 |
+| [M15 API 契約との整合性検証](https://github.com/afterrainworks/screen-spec/issues/32) | API 変更でどの項目や操作が壊れるか | 既存の apiBindings を起点に OpenAPI と画面の型・必須性・エラー処理を照合する。ユーザー編集と Yabane の保存競合で、意図した不整合の位置を特定し、修正後に解消する。 |
+| [M16 TypeScript コンパイラ・Runtime](https://github.com/afterrainworks/screen-spec/issues/33) | 仕様から型と振る舞いを利用できるか | 型・操作可否・遷移を TypeScript から利用する最小構成を試作し、core と同じ判定表で一致を確認する。生成時間・転送量・初期化と操作時間を計測し、生成コードと Runtime の分担を決める。 |
+| [M17 React 連携・Yabane への実践適用](https://github.com/afterrainworks/screen-spec/issues/34) | 画面の条件を二重管理せず実装できるか | React の小さなアダプターで Yabane の代表操作を試し、描画と外部 I/O を分離する。既存の振る舞いと照合し、手書きの重複・導入工数・操作性能の差を記録する。 |
+| [M18 開発体験・性能・品質の成熟](https://github.com/afterrainworks/screen-spec/issues/35) | 実案件で継続的に使えるか | 小規模・大規模の固定例で検証・ビルド・実行の時間とメモリを比較し、回帰を判断する基準を決める。初見の利用者が仕様作成から診断・修正まで再現できる手順を整え、稼働開始に向けて互換性を保証する範囲と検査方法を決める。 |
 
 各段階で Yabane の具体例を使い、開発の待ち時間とアプリの実行性能を同じ条件で比較する。期待値は評価結果と独立に用意する。通常 CI を維持し、言語変更や大きなトレードオフは採用前に相談する。M16 の試作では型と評価用データを生成し、実行時は共通の評価器を使う。
 

@@ -1,6 +1,6 @@
 # M31.5　CSV取込の設計評価
 
-[導入PR](https://github.com/itwillrain/yabane/pull/1) と [評価課題](https://github.com/itwillrain/screen-spec/issues/90) に基づく。現行の操作判定は維持する。次に直す対象は同期手順とストアの共通部分。今回の結果から言語の変更や全画面への展開までは決めない。
+[導入PR](https://github.com/itwillrain/yabane/pull/1) と [評価課題](https://github.com/afterrainworks/screen-spec/issues/90) に基づく。現行の操作判定は維持する。次に直す対象は同期手順とストアの共通部分。今回の結果から言語の変更や全画面への展開までは決めない。
 
 ## 一つの規則を追う
 

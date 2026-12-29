@@ -1,6 +1,6 @@
 # M14　連続操作の検証
 
-[Issue #31](https://github.com/itwillrain/screen-spec/issues/31) の [実行例](../../packages/core/test/transition.test.ts) では、CSV 取込に失敗した状態から反映操作が成立する遷移を探す。
+[Issue #31](https://github.com/afterrainworks/screen-spec/issues/31) の [実行例](../../packages/core/test/transition.test.ts) では、CSV 取込に失敗した状態から反映操作が成立する遷移を探す。
 
 ```ts
 const search = prepareSequenceSearch(screen, cases);

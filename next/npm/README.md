@@ -20,3 +20,5 @@ npx screen-spec-web --project my-project --port 4318
 保存先はブラウザ内の localStorage と IndexedDB です。起動ディレクトリ・プロジェクト名・ポート・ブラウザプロファイルを揃えて再開します。既定のプロジェクト名はディレクトリ名です。端末やポートを変えるとデータは自動移行されません。ほかのサービスと同じポートを共有しないでください。サイトデータを消すと復旧できません。
 
 画像登録・項目定義・イベント・模擬レビュー・承認版HTMLの出力を試せます。Figmaプラグインは試験版です。チーム共有、実際の承認権限、バックアップ、設計書のGit同期は未対応です。
+
+[GitHub](https://github.com/afterrainworks/screen-spec) · [不具合報告](https://github.com/afterrainworks/screen-spec/issues)

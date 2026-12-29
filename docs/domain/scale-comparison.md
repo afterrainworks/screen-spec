@@ -1,6 +1,6 @@
 # M19.6　1画面の修正と全画面の検査
 
-[Issue #58](https://github.com/itwillrain/screen-spec/issues/58) の技術選定資料。[M19.5](notation-comparison.md) の3記法を TypeScript で処理する試験と、同じ文字列処理を3言語で実装する試験を分けた。マシンと測定対象が違うため、表をまたいで倍率を求めない。
+[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) の技術選定資料。[M19.5](notation-comparison.md) の3記法を TypeScript で処理する試験と、同じ文字列処理を3言語で実装する試験を分けた。マシンと測定対象が違うため、表をまたいで倍率を求めない。
 
 ## 記述形式別の実測
 
@@ -32,7 +32,7 @@ node --import tsx packages/core/test/m19/measure-scale.ts
 
 ## 実装言語別の限定試験
 
-[比較用コードと実行手順](https://github.com/itwillrain/screen-spec/pull/76) ／ [同じランナーでの計測ログ](https://github.com/itwillrain/screen-spec/actions/runs/51712579787/job/159859987922)
+[比較用コードと実行手順](https://github.com/afterrainworks/screen-spec/pull/76) ／ [同じランナーでの計測ログ](https://github.com/afterrainworks/screen-spec/actions/runs/51712579787/job/159859987922)
 
 Ubuntu 24.04 x64。各言語の標準機能で同じ入力を行・空白で分割し、固定構文と画面ごとのイベントID重複を検査した。正常0件と、遷移先の誤記と重複を合わせて2件の両方を照合した。9回準備後31回の中央値、単位は ms。
 

@@ -1,6 +1,6 @@
 # M32　Viewerで操作判定の根拠を確認する
 
-[CSV取り込みの操作検証を開く](https://itwillrain.github.io/screen-spec/viewer/?screen=yabane-exchange&tab=verify&event=apply)
+[CSV取り込みの操作検証を開く](https://afterrainworks.github.io/screen-spec/viewer/?screen=yabane-exchange&tab=verify&event=apply)
 
 1. 「読込失敗」を選んで「検証する」を押す。failed では4通りすべての反映操作が拒否される。
 2. 「候補あり・なし」を選んで再検証する。preview では4通りのうち2通りで操作できる。「反例あり」は指定した禁止条件に対する反例を表す。この例では候補があるときに反映できるのが正しい動作。
@@ -23,7 +23,7 @@
 
 ## 測定条件
 
-本番ビルドをローカルで開き、Chromium 143で [Playwrightの合成例](https://github.com/itwillrain/screen-spec/blob/bff901ce2305a5febc35ea6755a02f43b104498f/apps/viewer/e2e/verification-scale.e2e.ts) を3回実行した。CSV画面のID・画面名を変えた180文書をネットワークのモックで返し、各文書の取得が1回であることも確認する。1回の一覧構築内でのみ取得中のPromiseを共有する。
+本番ビルドをローカルで開き、Chromium 143で [Playwrightの合成例](https://github.com/afterrainworks/screen-spec/blob/bff901ce2305a5febc35ea6755a02f43b104498f/apps/viewer/e2e/verification-scale.e2e.ts) を3回実行した。CSV画面のID・画面名を変えた180文書をネットワークのモックで返し、各文書の取得が1回であることも確認する。1回の一覧構築内でのみ取得中のPromiseを共有する。
 
 | 区間 | 中央値 |
 | --- | ---: |

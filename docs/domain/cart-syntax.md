@@ -1,6 +1,6 @@
 # カートの仕様からどの語を削れるか
 
-[M34.1 #118](https://github.com/itwillrain/screen-spec/issues/118) の構文比較。対象は [FORMS のカート](cart-dsl-review.md) のコード部分。数量変更、再計算、クーポン、確認、注文の判定例を維持する。現行の処理系では実行できない設計案。
+[M34.1 #118](https://github.com/afterrainworks/screen-spec/issues/118) の構文比較。対象は [FORMS のカート](cart-dsl-review.md) のコード部分。数量変更、再計算、クーポン、確認、注文の判定例を維持する。現行の処理系では実行できない設計案。
 
 **提案は from・set・clear の3語を省き、操作の書き出しを1種類にすること。** 初期状態、商品キー、重複要求の扱いは引き続き明示する。
 

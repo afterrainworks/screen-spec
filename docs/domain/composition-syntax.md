@@ -1,6 +1,6 @@
 # CSVと週別で見直す画面DSLの書き方
 
-[統合設計 #186](screen-composition.md) のA案に基づく記法レビュー。[移行 #116](https://github.com/itwillrain/screen-spec/issues/116) の対象。画面仕様の編集先は[CSV](../../examples/yabane/screens/exchange.screen)と[週別](../../examples/yabane/screens/weekly.screen)。以下の2画面は自動転載。変更後はリポジトリ直下で `node experiments/m34-2-composition/sync.mjs --write` を実行する。
+[統合設計 #186](screen-composition.md) のA案に基づく記法レビュー。[移行 #116](https://github.com/afterrainworks/screen-spec/issues/116) の対象。画面仕様の編集先は[CSV](../../examples/yabane/screens/exchange.screen)と[週別](../../examples/yabane/screens/weekly.screen)。以下の2画面は自動転載。変更後はリポジトリ直下で `node experiments/m34-2-composition/sync.mjs --write` を実行する。
 
 ## 項目は 名前: 型、初期値は = で書く
 

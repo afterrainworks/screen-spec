@@ -4,7 +4,7 @@ export default defineConfig({
   title: "screen-spec",
   description: "画面詳細設計書を記述する OpenAPI ライクな言語仕様（v0.1）のドキュメント。",
   github: {
-    owner: "itwillrain",
+    owner: "afterrainworks",
     repo: "screen-spec",
     branch: "main",
     // モノレポ: リポジトリルートから docs プロジェクトまでのパス
@@ -14,8 +14,8 @@ export default defineConfig({
     repo: true,
   },
   deployment: {
-    // GitHub Pages（プロジェクトページ）: https://itwillrain.github.io/screen-spec/
-    site: "https://itwillrain.github.io",
+    // GitHub Pages（プロジェクトページ）: https://afterrainworks.github.io/screen-spec/
+    site: "https://afterrainworks.github.io",
     base: "/screen-spec",
   },
 });

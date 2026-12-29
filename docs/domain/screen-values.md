@@ -1,6 +1,6 @@
 # M12　入力・下書き・反映値・実効値
 
-[Issue #29](https://github.com/itwillrain/screen-spec/issues/29) の対象は、スカラー値を別の役割に誤って渡すケース。core の TypeScript API で受け渡しを検査する。DSL と CLI への組み込みは今回の範囲外。
+[Issue #29](https://github.com/afterrainworks/screen-spec/issues/29) の対象は、スカラー値を別の役割に誤って渡すケース。core の TypeScript API で受け渡しを検査する。DSL と CLI への組み込みは今回の範囲外。
 
 ## Yabane の週別アサイン
 

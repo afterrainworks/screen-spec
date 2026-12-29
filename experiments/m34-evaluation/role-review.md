@@ -4,7 +4,7 @@
 
 ```sh
 pnpm exec playwright install chromium
-node --import tsx experiments/m34-evaluation/role-review.mjs https://itwillrain.github.io/screen-spec/viewer/
+node --import tsx experiments/m34-evaluation/role-review.mjs https://afterrainworks.github.io/screen-spec/viewer/
 ```
 
 [試験](role-review.mjs)は、公開された中間表現（IR）を手元のRuntimeに渡す試験と、同じ配信先をChromiumで操作する試験を順に実行する。対象のコミット、配信ファイル名、出力された両画面のrevisionを記録する。配信更新をまたいだ場合は同一版で再実行する。期待値は固定の模擬データに対応し、APIの実通信やサーバーの認可は扱わない。

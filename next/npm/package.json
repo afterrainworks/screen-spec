@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/itwillrain/screen-spec.git",
+    "url": "git+https://github.com/afterrainworks/screen-spec.git",
     "directory": "next/npm"
   },
   "bin": {

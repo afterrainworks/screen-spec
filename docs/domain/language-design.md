@@ -1,6 +1,6 @@
 # M11　画面の振る舞いを言語として設計する
 
-[ロードマップ](../../ROADMAP.md) の M11（[#27](https://github.com/itwillrain/screen-spec/issues/27)、[#28](https://github.com/itwillrain/screen-spec/issues/28)）の設計原則と検証記録。v0.1 の意味は [評価規則](evaluation.md) に従う。将来の実行モデルに関する記述は設計案であり、予約語・公開 API・構文の追加ではない。
+[ロードマップ](../../ROADMAP.md) の M11（[#27](https://github.com/afterrainworks/screen-spec/issues/27)、[#28](https://github.com/afterrainworks/screen-spec/issues/28)）の設計原則と検証記録。v0.1 の意味は [評価規則](evaluation.md) に従う。将来の実行モデルに関する記述は設計案であり、予約語・公開 API・構文の追加ではない。
 
 ## 目標と責務
 

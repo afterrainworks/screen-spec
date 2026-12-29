@@ -1,6 +1,6 @@
 # M34.8 保守負担の追試
 
-[保守コスト #124](https://github.com/itwillrain/screen-spec/issues/124) ・ [合格基準 #159](https://github.com/itwillrain/screen-spec/issues/159) ・ [評価対象 c4b5429](https://github.com/itwillrain/screen-spec/tree/c4b5429c82d14dd305b43bc2c6209b5f9d54eb3e)
+[保守コスト #124](https://github.com/afterrainworks/screen-spec/issues/124) ・ [合格基準 #159](https://github.com/afterrainworks/screen-spec/issues/159) ・ [評価対象 c4b5429](https://github.com/afterrainworks/screen-spec/tree/c4b5429c82d14dd305b43bc2c6209b5f9d54eb3e)
 
 [差分とCIの照合](#差分とciの照合) を追加。React関連のグループ化、Yabane同期、アプリ別ビルドは反映済み。人の変更時間と次回の定期更新の効果は未判定。
 
@@ -9,8 +9,8 @@
 | 対象 | 実装・設定 | テスト・文書・生成物 | CIのログ区間 |
 | --- | --- | --- | --- |
 | [FORMSの仕様変更](trial.md) | 手書き2か所、DSL3か所。どちらも利用側への転記0 | 同じ受入試験。試行用の設計書は配布用で、恒久的な同期対象にしない | ローカル予行のみ |
-| [#175 応答型](https://github.com/itwillrain/screen-spec/pull/175) 6481faf | Rust 4ファイル・Runtime 1ファイル、追加と削除の合計84行 | テスト2ファイル79行、説明1ファイル8行、生成例1ファイル2行 | [43.93秒](https://github.com/itwillrain/screen-spec/actions/runs/51829898458) |
-| [#179 表示崩れ](https://github.com/itwillrain/screen-spec/pull/179) ee71820 | CSS 1ファイル22行 | E2E 1ファイル52行、文書・生成物なし | [45.96秒](https://github.com/itwillrain/screen-spec/actions/runs/51831397380) |
+| [#175 応答型](https://github.com/afterrainworks/screen-spec/pull/175) 6481faf | Rust 4ファイル・Runtime 1ファイル、追加と削除の合計84行 | テスト2ファイル79行、説明1ファイル8行、生成例1ファイル2行 | [43.93秒](https://github.com/afterrainworks/screen-spec/actions/runs/51829898458) |
+| [#179 表示崩れ](https://github.com/afterrainworks/screen-spec/pull/179) ee71820 | CSS 1ファイル22行 | E2E 1ファイル52行、文書・生成物なし | [45.96秒](https://github.com/afterrainworks/screen-spec/actions/runs/51831397380) |
 | [#49〜#57 依存更新](#依存更新9件) | Actions 4件で12か所、npm 5件で直接依存7項目 | npmの5件でロック更新。全9件で専用テスト・文書の変更なし | 中央値36.20秒、最大61.52秒 |
 
 PR単位で変更ファイルの追加行と削除行を合算した。生成物やロックの行数を人の編集量に換算しない。CIは各先端コミットの通常CIのcheckジョブについて、ログ先頭から末尾までを1回ずつ集計した。別ワークフロー、キュー待ち、再実行、レビュー、開発者の実作業は含まない。失敗も集計に含み、試行間でCIの内容が違うため速度比較には使わない。
@@ -27,15 +27,15 @@ PR単位で変更ファイルの追加行と削除行を合算した。生成物
 
 | PR・先端 | 更新対象 | 設定の変更 | ロック | 結果・秒 |
 | --- | --- | --- | ---: | --- |
-| [#49](https://github.com/itwillrain/screen-spec/pull/49) a02c88a | pnpm/action-setup | 4ファイル | — | [成功 61.52](https://github.com/itwillrain/screen-spec/actions/runs/51830822186) |
-| [#50](https://github.com/itwillrain/screen-spec/pull/50) 595343b | actions/checkout | 6ファイル | — | [成功 47.12](https://github.com/itwillrain/screen-spec/actions/runs/51830838251) |
-| [#51](https://github.com/itwillrain/screen-spec/pull/51) 695c82e | deploy-pages | 1ファイル | — | [成功 29.36](https://github.com/itwillrain/screen-spec/actions/runs/51704584264) |
-| [#52](https://github.com/itwillrain/screen-spec/pull/52) 70c266f | upload-pages-artifact | 1ファイル | — | [成功 31.01](https://github.com/itwillrain/screen-spec/actions/runs/51704589791) |
-| [#53](https://github.com/itwillrain/screen-spec/pull/53) ba576bc | React DOM・型 | 2項目 | 40 | [失敗 27.19](https://github.com/itwillrain/screen-spec/actions/runs/51704647506) |
-| [#54](https://github.com/itwillrain/screen-spec/pull/54) 5946245 | React・型 | 2項目 | 44 | [失敗 31.93](https://github.com/itwillrain/screen-spec/actions/runs/51704668749) |
-| [#55](https://github.com/itwillrain/screen-spec/pull/55) aa22531 | blume | 1項目 | 1686 | [成功 36.20](https://github.com/itwillrain/screen-spec/actions/runs/51704687203) |
-| [#56](https://github.com/itwillrain/screen-spec/pull/56) 803d0b0 | tsx | 1項目 | 100 | [成功 48.13](https://github.com/itwillrain/screen-spec/actions/runs/51828280915) |
-| [#57](https://github.com/itwillrain/screen-spec/pull/57) 37a03e5 | @vitejs/plugin-react | 1項目 | 24 | [成功 36.50](https://github.com/itwillrain/screen-spec/actions/runs/51704721020) |
+| [#49](https://github.com/afterrainworks/screen-spec/pull/49) a02c88a | pnpm/action-setup | 4ファイル | — | [成功 61.52](https://github.com/afterrainworks/screen-spec/actions/runs/51830822186) |
+| [#50](https://github.com/afterrainworks/screen-spec/pull/50) 595343b | actions/checkout | 6ファイル | — | [成功 47.12](https://github.com/afterrainworks/screen-spec/actions/runs/51830838251) |
+| [#51](https://github.com/afterrainworks/screen-spec/pull/51) 695c82e | deploy-pages | 1ファイル | — | [成功 29.36](https://github.com/afterrainworks/screen-spec/actions/runs/51704584264) |
+| [#52](https://github.com/afterrainworks/screen-spec/pull/52) 70c266f | upload-pages-artifact | 1ファイル | — | [成功 31.01](https://github.com/afterrainworks/screen-spec/actions/runs/51704589791) |
+| [#53](https://github.com/afterrainworks/screen-spec/pull/53) ba576bc | React DOM・型 | 2項目 | 40 | [失敗 27.19](https://github.com/afterrainworks/screen-spec/actions/runs/51704647506) |
+| [#54](https://github.com/afterrainworks/screen-spec/pull/54) 5946245 | React・型 | 2項目 | 44 | [失敗 31.93](https://github.com/afterrainworks/screen-spec/actions/runs/51704668749) |
+| [#55](https://github.com/afterrainworks/screen-spec/pull/55) aa22531 | blume | 1項目 | 1686 | [成功 36.20](https://github.com/afterrainworks/screen-spec/actions/runs/51704687203) |
+| [#56](https://github.com/afterrainworks/screen-spec/pull/56) 803d0b0 | tsx | 1項目 | 100 | [成功 48.13](https://github.com/afterrainworks/screen-spec/actions/runs/51828280915) |
+| [#57](https://github.com/afterrainworks/screen-spec/pull/57) 37a03e5 | @vitejs/plugin-react | 1項目 | 24 | [成功 36.50](https://github.com/afterrainworks/screen-spec/actions/runs/51704721020) |
 
 - **#53・#54** はともに apps/viewer/examples/exchange.test.ts の読み込みで停止。React / React DOM は順に 19.2.8 / 19.3.1 と 19.3.1 / 19.2.8。2ジョブのログ区間の合計は59.11秒。並行実行のため人の待ち時間を表さず、まとめた場合の短縮見込みでもない。
 - **#55** はロック差分1,894行中1,686行を占める。直接の変更はblumeのメジャー更新1項目。生成差分の大きさだけで判断せず、直接依存、推移依存の増減、ドキュメントのビルド結果を分ける。当時のCIはPRでdocs・Viewerのビルドを省く。#55のログでもdocsビルドは確認できず、#57もViewerビルドは未確認。
@@ -52,7 +52,7 @@ PR単位で変更ファイルの追加行と削除行を合算した。生成物
 
 ## 追試と反映状況（2026-12-26）
 
-- **定期更新**　[#189](https://github.com/itwillrain/screen-spec/pull/189) でReact関連4項目をグループ化。既存の #53・#54 の失敗と次回の定期更新は別に数える。版ずれ解消は次の更新で実行時の2パッケージとテストを照合して判定する。
+- **定期更新**　[#189](https://github.com/afterrainworks/screen-spec/pull/189) でReact関連4項目をグループ化。既存の #53・#54 の失敗と次回の定期更新は別に数える。版ずれ解消は次の更新で実行時の2パッケージとテストを照合して判定する。
 - **Yabane**　[同期の自動化](https://github.com/itwillrain/yabane/pull/2) を統合。固定SHAをスクリプトに手入力する箇所は1→0。更新コマンドの実行と差分レビューは残る。5入力を取得したローカルの検証用Git履歴で、生成内容が同じ2版を切り替えると固定ファイルだけ変更、再実行で差分0。上流の実履歴を通した一括照合は未実施。
 - **依存の修正**　[Yabane #3](https://github.com/itwillrain/yabane/pull/3) でsemverを6.3.2・7.8.6に揃えた。直接依存・設定変更0、ロック1ファイル（追加7、削除14）。同一アドバイザリの2件が監査で0件に。通常50件、Worker 9件、E2E 6件が成功。人による手修正時間は未計測。
 
@@ -79,7 +79,7 @@ PR単位で変更ファイルの追加行と削除行を合算した。生成物
 | #49〜#52 | 設定12ファイル分、計24行。4件とも通常CI成功 | Actionsの固定SHAと公開工程は別に確認する |
 | #53・#54 | いずれも設定4行。ロック40・44行。2件とも失敗 | 同じ版ずれを別々に調査せず、下記の版照合で切り分ける |
 | #55〜#57 | 設定各2行、ロック1,686・100・24行。#55 はdocs、#57 はViewerが skipped。ルート更新の #56 は追加ビルド対象外 | 対象ビルドの結果を個別に確認する。ロックの行数を手修正数に含めない |
-| #192・[#196](https://github.com/itwillrain/screen-spec/pull/196) | いずれも追加ビルド対象外。[#196 の通常CI](https://github.com/itwillrain/screen-spec/actions/runs/51874304029/job/160378573472) は開始待ち8秒、実行60秒 | 評価資料の変更だけでアプリの追加ビルドを要求しない |
+| #192・[#196](https://github.com/afterrainworks/screen-spec/pull/196) | いずれも追加ビルド対象外。[#196 の通常CI](https://github.com/afterrainworks/screen-spec/actions/runs/51874304029/job/160378573472) は開始待ち8秒、実行60秒 | 評価資料の変更だけでアプリの追加ビルドを要求しない |
 
 ### 再現手順
 
@@ -90,7 +90,7 @@ PR単位で変更ファイルの追加行と削除行を合算した。生成物
   set -euo pipefail
   pr=196
   job=160378573472
-  repo=repos/itwillrain/screen-spec
+  repo=repos/afterrainworks/screen-spec
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   gh api "$repo/pulls/$pr" > "$tmp/pr.json"

@@ -1,6 +1,6 @@
 # M19.4　1回の操作で何が決まるか
 
-[Issue #58](https://github.com/itwillrain/screen-spec/issues/58) の比較用の設計案。M19.5 で YAML・TypeScript・独自 DSL の各案に同じ観測例を渡す。現行の構文、公開 API、コンパイラの実装言語は変更しない。
+[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) の比較用の設計案。M19.5 で YAML・TypeScript・独自 DSL の各案に同じ観測例を渡す。現行の構文、公開 API、コンパイラの実装言語は変更しない。
 
 ## 画面が引き受ける判断
 

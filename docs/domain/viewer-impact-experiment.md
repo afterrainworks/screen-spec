@@ -1,6 +1,6 @@
 # M34.6.6 共有する保存条件の変更調査（#146）
 
-**常設は見送る。** 共有先と入力ごとの結果をたどれる一方、初見の人の調査時間と見落としは未測定で、試作には手動同期が残る。通常のタブは維持し、[差分だけ](https://itwillrain.github.io/screen-spec/viewer/?experiment=impact&mode=diff)と[比較付き](https://itwillrain.github.io/screen-spec/viewer/?experiment=impact)を専用URLで試す。
+**常設は見送る。** 共有先と入力ごとの結果をたどれる一方、初見の人の調査時間と見落としは未測定で、試作には手動同期が残る。通常のタブは維持し、[差分だけ](https://afterrainworks.github.io/screen-spec/viewer/?experiment=impact&mode=diff)と[比較付き](https://afterrainworks.github.io/screen-spec/viewer/?experiment=impact)を専用URLで試す。
 
 ## 課題と観察
 

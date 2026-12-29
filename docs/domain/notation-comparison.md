@@ -1,6 +1,6 @@
 # M19.5　同じ9操作を3形式で書く
 
-[Issue #58](https://github.com/itwillrain/screen-spec/issues/58) の比較試作。次の規模別検証では独自DSLを第一候補、YAMLを比較基準にする。今回の差は3画面全体で数十〜百数十マイクロ秒。公開する構文やコンパイラの実装言語はまだ決めない。
+[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) の比較試作。次の規模別検証では独自DSLを第一候補、YAMLを比較基準にする。今回の差は3画面全体で数十〜百数十マイクロ秒。公開する構文やコンパイラの実装言語はまだ決めない。
 
 ## 候補0件の反映を止める規則
 

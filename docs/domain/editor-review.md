@@ -1,6 +1,6 @@
 # 入力途中の画面を壊さずに編集する
 
-[M34.1](https://github.com/itwillrain/screen-spec/issues/118) の編集実験。[3画面の文法表](action-grammar.md)と[意味解析](action-semantics.md)を使用する。対象は[編集モデル](../../experiments/m34-1/editor.mjs)と[再現テスト](../../experiments/m34-1/semantics.node-test.mjs)。実際のViewer、Vim、VS Code、Rustコンパイラには未接続。
+[M34.1](https://github.com/afterrainworks/screen-spec/issues/118) の編集実験。[3画面の文法表](action-grammar.md)と[意味解析](action-semantics.md)を使用する。対象は[編集モデル](../../experiments/m34-1/editor.mjs)と[再現テスト](../../experiments/m34-1/semantics.node-test.mjs)。実際のViewer、Vim、VS Code、Rustコンパイラには未接続。
 
 ## 何がどこで起きたか
 
@@ -23,9 +23,9 @@
 
 ## 書き換えを止める境界
 
-- [#138](https://github.com/itwillrain/screen-spec/issues/138)　明示した場合だけ整形する。波括弧の深さで2空白にそろえ、演算子と区切りの空白を整える。元の改行位置、文字列、コメント本文を維持する。整形後の再解析でトークン列が変わる場合や診断がある場合は拒否する。長い行の折り返しは未対応。
-- [#139](https://github.com/itwillrain/screen-spec/issues/139)　閉じていない単純な表示名や行末に残った演算子を、同じUTF-16長の空白で一時的に隠して再解析する。元の部分はエラーとして保持する。最大4回。復旧後は診断箇所の文字列と行が変わらない別項目のラベル編集だけを許す。括弧の所属が決まらない場合、対象が重複する場合、意味診断も残る場合は拒否する。
-- [#140](https://github.com/itwillrain/screen-spec/issues/140)　行末のコメントは行と一緒に動かす。直前や間に独立したコメントのある項目、複数行の項目、親をまたぐ移動は拒否する。
+- [#138](https://github.com/afterrainworks/screen-spec/issues/138)　明示した場合だけ整形する。波括弧の深さで2空白にそろえ、演算子と区切りの空白を整える。元の改行位置、文字列、コメント本文を維持する。整形後の再解析でトークン列が変わる場合や診断がある場合は拒否する。長い行の折り返しは未対応。
+- [#139](https://github.com/afterrainworks/screen-spec/issues/139)　閉じていない単純な表示名や行末に残った演算子を、同じUTF-16長の空白で一時的に隠して再解析する。元の部分はエラーとして保持する。最大4回。復旧後は診断箇所の文字列と行が変わらない別項目のラベル編集だけを許す。括弧の所属が決まらない場合、対象が重複する場合、意味診断も残る場合は拒否する。
+- [#140](https://github.com/afterrainworks/screen-spec/issues/140)　行末のコメントは行と一緒に動かす。直前や間に独立したコメントのある項目、複数行の項目、親をまたぐ移動は拒否する。
 
 以上は #138〜#140 のA案として決定。無効な入力全般の復旧、IME、LSPの変更通知、保存の競合解決は未検証。
 

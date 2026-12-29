@@ -1,6 +1,6 @@
 # FORMS のカートを、表とコードの両方から編集する
 
-[M34.1 #118](https://github.com/itwillrain/screen-spec/issues/118) の第2案。架空の家具ECを使う。[前回のB案](dsl-review.md)を引き継ぎ、画面の操作を `action`、状態遷移を `->` で表す。以下は設計レビュー用の抜粋。現行コンパイラ向けの入力や移行用の正本には含めない。
+[M34.1 #118](https://github.com/afterrainworks/screen-spec/issues/118) の第2案。架空の家具ECを使う。[前回のB案](dsl-review.md)を引き継ぎ、画面の操作を `action`、状態遷移を `->` で表す。以下は設計レビュー用の抜粋。現行コンパイラ向けの入力や移行用の正本には含めない。
 
 ## 最初に、設計者が判断したいこと
 
@@ -136,7 +136,7 @@ screen Cart "ショッピングカート" {
 
 ## 仕様を編集する契約
 
-[双方向編集 #126](https://github.com/itwillrain/screen-spec/issues/126)・[差分検証 #127](https://github.com/itwillrain/screen-spec/issues/127)・[Viewer試作 #128](https://github.com/itwillrain/screen-spec/issues/128) で同じケースを使う。
+[双方向編集 #126](https://github.com/afterrainworks/screen-spec/issues/126)・[差分検証 #127](https://github.com/afterrainworks/screen-spec/issues/127)・[Viewer試作 #128](https://github.com/afterrainworks/screen-spec/issues/128) で同じケースを使う。
 
 1. 項目表で「購入手続きへ」を「注文内容を確認」に変更する。対象は Cart の next のラベル。checkout、ボタンのID、同名の別項目は変えない。再読込後の差分は文字列1件。Undoで元のバイト列に戻す。
 2. 条件表から canBuy の条件を編集するときは、checkout と submitOrder の両方に影響することを先に示す。確認ボタンだけに条件を追加するなら checkout の require を変更する。編集後、購入条件の判定表と影響する操作を再生成する。

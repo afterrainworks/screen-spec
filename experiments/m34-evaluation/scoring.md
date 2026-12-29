@@ -2,7 +2,7 @@
 
 [課題票](review.md) と、[従来の設計書](cart-design.md) または同一仕様のViewerだけを配布する。採点表・リポジトリの解説・期待値は回答提出まで見せない。
 
-設計書は [Cart](https://github.com/itwillrain/screen-spec/blob/6c676a149267cdd99e62e67df8c2d51fe336ad1e/docs/domain/action-grammar.md) に [搬入確認の3変更](https://github.com/itwillrain/screen-spec/blob/1723eac436b6ec0921a262016200b4a0fb000c43/experiments/ir-verification/forms.mjs) を適用し、[商品一覧](../ir-verification/catalog.screen) と [明細の受け渡し](../ir-verification/forms.mjs) を加えた比較用の固定資料。製品仕様の同期対象にはしない。採点の正本は [独立した期待値](cases.json)。
+設計書は [Cart](https://github.com/afterrainworks/screen-spec/blob/6c676a149267cdd99e62e67df8c2d51fe336ad1e/docs/domain/action-grammar.md) に [搬入確認の3変更](https://github.com/afterrainworks/screen-spec/blob/1723eac436b6ec0921a262016200b4a0fb000c43/experiments/ir-verification/forms.mjs) を適用し、[商品一覧](../ir-verification/catalog.screen) と [明細の受け渡し](../ir-verification/forms.mjs) を加えた比較用の固定資料。製品仕様の同期対象にはしない。採点の正本は [独立した期待値](cases.json)。
 
 ## 配布前の照合
 
@@ -24,7 +24,7 @@
 | U1 | 3・4節。再送せず履歴確認を案内 | 案内文の内容と履歴への遷移 |
 | U2 | 4節。要求は1件、最初の成功後に完了表示 | 連打後の成功応答と完了表示 |
 
-[#172 の固定版](https://github.com/itwillrain/screen-spec/blob/1723eac436b6ec0921a262016200b4a0fb000c43/experiments/ir-verification/forms.mjs) では重大な変更6件のうち5件に反例があり、U2の変更はコンパイル時に拒否される。R3の変更によるデータ差分は6列、禁止条件違反は2列。差分数、検出した変更数、設問の正答数を別々に集計する。
+[#172 の固定版](https://github.com/afterrainworks/screen-spec/blob/1723eac436b6ec0921a262016200b4a0fb000c43/experiments/ir-verification/forms.mjs) では重大な変更6件のうち5件に反例があり、U2の変更はコンパイル時に拒否される。R3の変更によるデータ差分は6列、禁止条件違反は2列。差分数、検出した変更数、設問の正答数を別々に集計する。
 
 [Runtimeでの追試](../ir-verification/README.md) は11問の期待値を検査する。上表の右列は #172 時点の範囲。人が資料から読み取れるかは別に確認する。
 
@@ -42,7 +42,7 @@
 
 ## 配布範囲の確認と集計
 
-**[1a1e0e0 のViewer実験版](https://github.com/itwillrain/screen-spec/blob/1a1e0e0d48b86ff9e76716b4e87059d38eaab927/apps/viewer/experiments/dsl-review/README.md) と設計書で、設問の全要素を比較できるのは0/11問。配布は保留。** [商品一覧](../ir-verification/catalog.screen) は数量の範囲と選択した行を扱う。#198 の変更前後の比較もこの操作範囲に限られる。S1はカートへの受け渡しと見積前の確認可否、S2は上限超過時の注文確認可否まで必要。残り9問には見積から注文結果までの表示が必要。これは原本と実験版の対応範囲を照合した結果で、初見の参加者の正答率やRuntimeの検出率ではない。
+**[1a1e0e0 のViewer実験版](https://github.com/afterrainworks/screen-spec/blob/1a1e0e0d48b86ff9e76716b4e87059d38eaab927/apps/viewer/experiments/dsl-review/README.md) と設計書で、設問の全要素を比較できるのは0/11問。配布は保留。** [商品一覧](../ir-verification/catalog.screen) は数量の範囲と選択した行を扱う。#198 の変更前後の比較もこの操作範囲に限られる。S1はカートへの受け渡しと見積前の確認可否、S2は上限超過時の注文確認可否まで必要。残り9問には見積から注文結果までの表示が必要。これは原本と実験版の対応範囲を照合した結果で、初見の参加者の正答率やRuntimeの検出率ではない。
 
 [固定した範囲](review-scope.json) はこの版の記録として残す。次のViewer版では評価者がコピーを作り、revision を比較するリポジトリのコミット、entry を起動方法・入口に更新する。同じ版の課題票・設計書・期待値を使う。各問で上表の全要素が両資料から読み取れ、同じ仕様だと確認できたら、excluded から included にIDを移してViewerでの操作手順と参照位置を値にする。残すIDには不足理由を書く。確認は人が行う。対象を決めた後は配布から集計まで同じファイルを使う。
 
