@@ -1,3 +1,8 @@
+import { Workspace, History, useWrites } from "./Workspace";
+import { team, account, request } from "./session.mjs";
+import { inspect } from "./contract.mjs";
+import Contract from "./Contract";
+import "./team.css";
 import "./picture.css";
 import { handoff } from "./handoff.mjs";
 import React, { useState, useEffect, useRef } from "react";
@@ -258,8 +263,8 @@ function Fields({ d, edit, patch, input, selected, showDesign }) {
     </>
   );
 }
-function App() {
-  const [db, D] = useState(load),
+function App({ initial }) {
+  const [db, D] = useState(() => initial || load()),
     [q, Q] = useState(""),
     [filter, F] = useState("すべての状態"),
     [id, I] = useState(() => {
@@ -276,9 +281,13 @@ function App() {
   const input = useRef(null),
     y = useRef(0),
     modal = useRef(null);
+  const designer = !team || account.role === "designer";
+  const reviewer = !team || account.role === "reviewer";
   const r = db?.find((x) => x.id === id),
     d = version ? r.approved[version - 1] : r?.d,
-    edit = r && !version && [0, 2].includes(r.st) && !err;
+    canEdit = designer && r && !version && [0, 2].includes(r.st) && !err;
+  const { busy, submit, panel, action, hasDrafts } = useWrites({ refKey, load, db, D, r, id, Err, err, N });
+  const edit = canEdit && !action;
   const matches = db
     ?.slice()
     .sort((a, b) => a.id.localeCompare(b.id, "ja", { numeric: true }))
@@ -310,16 +319,6 @@ function App() {
       return () => clearTimeout(t);
     }
   }, [notice]);
-  useEffect(() => {
-    function update(e) {
-      if (e.key === refKey) {
-        if (id) Err("別タブで変更されました。入力を控え、再読込してください。");
-        else D(load());
-      }
-    }
-    window.addEventListener("storage", update);
-    return () => window.removeEventListener("storage", update);
-  }, [id]);
   function open(row, v = 0) {
     S("");
     if (!id) y.current = window.scrollY;
@@ -332,43 +331,30 @@ function App() {
   function back() {
     S("");
     if (location.search) history.replaceState(null, "", location.pathname);
-    if (err) return;
+    if (err || busy) return;
     I("");
     V(0);
     requestAnimationFrame(() => scrollTo(0, y.current));
   }
-  function save(row) {
-    if (err) return false;
-    try {
-      const cache = JSON.parse(localStorage.getItem(refKey) || "{}");
-      if ((cache[row.id]?.rev || 0) !== (row.rev || 0)) throw Error();
-      const next = { ...row, rev: (row.rev || 0) + 1 };
-      cache[row.id] = next;
-      localStorage.setItem(refKey, JSON.stringify(cache));
-      D((old) =>
-        old.some((x) => x.id === row.id) ? old.map((x) => (x.id === row.id ? next : x)) : [...old, next],
-      );
-      return true;
-    } catch {
-      Err("保存停止。内容を控えて再読込してください。");
-      return false;
-    }
+  function save(row, message = "") {
+    return submit(row, { action: true, message });
   }
   function patch(delta) {
-    if (edit) return save({ ...r, d: { ...d, ...delta } });
+    if (edit) return submit({ ...r, d: { ...d, ...delta } });
   }
   function revise() {
     if (
-      save({
-        ...r,
-        v: r.v + 1,
-        st: 0,
-        d: { ...d, approvedAt: undefined, review: undefined, note: "", answer: "" },
-      })
-    ) {
+      save(
+        {
+          ...r,
+          v: r.v + 1,
+          st: 0,
+          d: { ...d, approvedAt: undefined, approvedBy: undefined, review: undefined, note: "", answer: "" },
+        },
+        "改訂用の下書きを作成しました",
+      )
+    )
       T(0);
-      N("改訂用の下書きを作成しました");
-    }
   }
   function create(e) {
     e.preventDefault();
@@ -402,7 +388,7 @@ function App() {
         answer: "",
       },
     };
-    if (save(row)) {
+    if (submit(row)) {
       L(false);
       open(row);
     }
@@ -431,6 +417,7 @@ function App() {
   const issues = d
     ? [
         ...pending(d),
+        ...(inspect(d.contract?.links || [], null, d.fields).some(Boolean) ? ["API対応の不整合を解消"] : []),
         ...(!d.purpose.trim() || !d.permission.trim() || !d.owner.trim()
           ? ["概要の目的・権限・担当を入力"]
           : []),
@@ -450,25 +437,50 @@ function App() {
             Screen Spec
           </div>
           <span className="slash">/</span>
-          <span className="project">{projectName}</span>
+          <span className="project">{team ? account.project : projectName}</span>
           <span className="grow" />
-          <span className="save">
+          <span className="save" role="status" aria-live="polite">
             {err || !db ? (
               <>
                 <CloudOff />
                 保存停止
               </>
+            ) : busy ? (
+              "保存中…"
+            ) : hasDrafts ? (
+              "未確定あり"
             ) : (
               <>
                 <Check />
-                端末保存
+                {team ? "共有保存" : "端末保存"}
               </>
             )}
           </span>
         </div>
       </header>
       <main className="shell">
-        {err && <p role="alert">{err}</p>}
+        {team && (
+          <div className="account25">
+            <span>
+              {account.project}　{account.user} ·{" "}
+              {{ designer: "設計者", reviewer: "レビュアー", reader: "閲覧者" }[account.role]}
+            </span>
+            <button
+              disabled={busy}
+              onClick={async () => {
+                try {
+                  await request("logout", {});
+                  location.reload();
+                } catch {
+                  N("ログアウトできません。通信を確認してください");
+                }
+              }}
+            >
+              ログアウト
+            </button>
+          </div>
+        )}
+        {panel}
         {!db ? (
           <p>台帳を読み込めません。再読込してください。</p>
         ) : !id ? (
@@ -478,6 +490,8 @@ function App() {
               <span className="count">{db.length}</span>
               <span className="grow" />
               <button
+                hidden={!designer}
+                disabled={busy || !!err}
                 className="primary"
                 onClick={() => {
                   C("");
@@ -494,7 +508,7 @@ function App() {
                 set={Q}
                 input={input}
                 enter={() => {
-                  if (matches.length) open(matches[0]);
+                  if (!busy && matches.length) open(matches[0]);
                 }}
                 hint="画面名・ID・担当者で検索"
               />
@@ -515,12 +529,12 @@ function App() {
                 <span>承認版</span>
               </div>
               {matches.map((x) => {
-                const Icon = symbols[x.d.t],
+                const Icon = symbols[x.d.t] || Layers,
                   n = x.approved.length;
                 return (
                   <div key={x.id} className="row item">
                     <code>{x.id}</code>
-                    <button className="title" onClick={() => open(x)}>
+                    <button className="title" disabled={busy} onClick={() => open(x)}>
                       <i className={"glyph g" + x.d.t}>
                         <Icon />
                       </i>
@@ -568,12 +582,13 @@ function App() {
               )}
             </div>
             <footer>
-              {matches.length} / {db.length} 画面　·　先行版　データはこのブラウザに保存
+              {matches.length} / {db.length} 画面　·　
+              {team ? "チーム共有" : "先行版　データはこのブラウザに保存"}
             </footer>
           </>
         ) : (
           <>
-            <button className="back" onClick={back}>
+            <button disabled={!!err || busy} className="back" onClick={back}>
               <ChevronLeft />
               画面台帳
             </button>
@@ -600,7 +615,11 @@ function App() {
               ) : r.st === 3 ? (
                 <>
                   <button onClick={() => open(r, r.approved.length)}>承認版 v{r.approved.length}</button>
-                  <button onClick={revise}>改訂を開始</button>
+                  {designer && (
+                    <button disabled={busy || !!err} onClick={revise}>
+                      改訂を開始
+                    </button>
+                  )}
                 </>
               ) : r.approved.length > 0 ? (
                 <button onClick={() => open(r, r.approved.length)}>承認版 v{r.approved.length}</button>
@@ -609,7 +628,7 @@ function App() {
             {version > 0 && (
               <div className="stamp">
                 <ShieldCheck />
-                読取専用　·　承認記録 v{version}　·　模擬承認
+                読取専用　·　承認記録 v{version}　·　{team ? d.approvedBy : "模擬承認"}
                 {r.approved.length > 1 && (
                   <Select
                     label="承認履歴"
@@ -665,6 +684,11 @@ function App() {
                 </div>
                 <section className="info">
                   <h2>画面情報</h2>
+                  {edit && (
+                    <p className="hint25">
+                      {team ? "入力を止めると自動で共有保存します。" : "入力はこの端末に自動保存します。"}
+                    </p>
+                  )}
                   <div className="grid">
                     {form("title", "画面名")}
                     {form("owner", "設計担当")}
@@ -672,6 +696,7 @@ function App() {
                     {form("purpose", "目的", true)}
                   </div>
                 </section>
+                <Contract key={id + "-" + version} {...{ d, edit, patch }} />
               </div>
             ) : tab === 1 ? (
               <Fields
@@ -722,6 +747,7 @@ function App() {
                       "owner",
                       "fields",
                       "pages",
+                      "contract",
                       "event",
                       "when",
                       "success",
@@ -739,6 +765,7 @@ function App() {
                             permission: "権限",
                             fields: "項目",
                             pages: "画像・枠",
+                            contract: "API対応",
                             event: "イベント",
                             when: "条件",
                             success: "成功時",
@@ -751,27 +778,30 @@ function App() {
                   </p>
                 )}
                 {version || r.st === 3 ? (
-                  <p>承認済み　v{version || r.v}　·　レビュー担当　未認証（模擬）</p>
+                  <p>
+                    承認済み　v{version || r.v}　·　レビュー担当　{team ? d.approvedBy : "未認証（模擬）"}
+                  </p>
                 ) : edit ? (
                   <button
                     className="primary"
-                    disabled={!!issues.length || !d.title.trim()}
+                    disabled={busy || !!issues.length || !d.title.trim()}
                     onClick={() => {
-                      if (save({ ...r, st: 1 })) {
+                      if (save({ ...r, st: 1 }, "レビュー中になりました")) {
                         C("");
-                        N("レビュー中になりました");
                       }
                     }}
                   >
                     レビューに提出
                   </button>
+                ) : !reviewer || r.st !== 1 || err ? (
+                  <p>{r.st === 1 ? "レビュー担当者の確認待ちです。" : "閲覧のみ"}</p>
                 ) : (
                   <>
-                    <p>レビュアーとしての操作を模擬します。実際の承認権限は確認しません。</p>
+                    {!team && <p>レビュアーとしての操作を模擬します。実際の承認権限は確認しません。</p>}
                     <Input name="確認結果・差戻し理由" large value={changes} onChange={C} />
                     <div className="tools">
                       <button
-                        disabled={!changes.trim()}
+                        disabled={busy || !changes.trim()}
                         onClick={() => {
                           if (save({ ...r, st: 2, d: { ...d, note: changes, answer: "" } })) C("");
                         }}
@@ -779,7 +809,7 @@ function App() {
                         差戻し
                       </button>
                       <button
-                        disabled={!changes.trim() || !!issues.length}
+                        disabled={busy || !changes.trim() || !!issues.length}
                         className="primary"
                         onClick={async () => {
                           let pinned;
@@ -795,9 +825,13 @@ function App() {
                             review: changes,
                             approvedAt: new Date().toISOString(),
                           });
-                          if (save({ ...r, st: 3, d: snapshot, approved: [...r.approved, snapshot] })) {
+                          if (
+                            save(
+                              { ...r, st: 3, d: snapshot, approved: [...r.approved, snapshot] },
+                              "承認版を固定しました",
+                            )
+                          ) {
                             C("");
-                            N("承認版を固定しました");
                           }
                         }}
                       >
@@ -806,10 +840,11 @@ function App() {
                     </div>
                   </>
                 )}
+                {team && <History key={id + "-" + r.rev} id={id} />}
                 {(version || r.st === 3) && d.review && <p>{d.review}</p>}
               </section>
             )}
-            <footer>先行版　·　このブラウザに保存</footer>
+            <footer>{team ? "チーム共有" : "先行版　·　このブラウザに保存"}</footer>
           </>
         )}
         {notice && <div role="status">{notice}</div>}
@@ -846,4 +881,4 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<Workspace App={App} />);
