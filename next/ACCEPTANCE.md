@@ -34,7 +34,7 @@ http://127.0.0.1:4318/ を開く。設計者は d01〜d20、承認者は reviewe
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm exec playwright install chromium
 node next/team.node-test.mjs --fixture
-node --test --test-concurrency=1 next/npm/test.mjs next/npm/contract.test.mjs next/storage.node-test.mjs next/team.node-test.mjs next/recovery.node-test.mjs next/acceptance.node-test.mjs
+node --test --test-concurrency=1 next/npm/test.mjs next/npm/contract.node-test.mjs next/storage.node-test.mjs next/team.node-test.mjs next/recovery.node-test.mjs next/acceptance.node-test.mjs
 ```
 
 | 段階 | 確認内容 |
