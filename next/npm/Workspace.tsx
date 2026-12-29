@@ -1,10 +1,39 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { team, request, identify, account, applied } from "./session.mjs";
+const enc = new TextEncoder();
+function base64(bytes) {
+  let result = "";
+  for (let i = 0; i < bytes.length; i += 8192) result += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(result);
+}
+const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+async function seal(key, name, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: enc.encode(name) },
+    key,
+    enc.encode(text),
+  );
+  return JSON.stringify({ iv: base64(iv), sealed: base64(new Uint8Array(data)) });
+}
+async function openDraft(key, name, item) {
+  const data = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: bytes(item.iv), additionalData: enc.encode(name) },
+    key,
+    bytes(item.sealed),
+  );
+  return JSON.parse(new TextDecoder().decode(data));
+}
 export function Workspace({ App }) {
   const [db, set] = useState(null),
     [message, msg] = useState("接続中…");
   async function enter(user) {
     identify(user);
+    const { secret } = await request("draft-key");
+    user.draftKey = await crypto.subtle.importKey("raw", bytes(secret), "AES-GCM", false, [
+      "encrypt",
+      "decrypt",
+    ]);
     const rows = await request("rows");
     applied(rows);
     set(rows);
@@ -93,13 +122,28 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
     [net, netMsg] = useState("");
   const [failed, setFailed] = useState(false),
     [transition, setTransition] = useState(false);
-  const scan = useCallback(() => {
+  const scans = useRef(0);
+  const scan = useCallback(async () => {
+    const serial = ++scans.current;
+    const files = [];
     try {
-      const files = Object.keys(localStorage)
-        .filter((k) => k.startsWith(scope))
-        .map((k) => ({ ...JSON.parse(localStorage.getItem(k)), key: k }))
-        .filter((item) => item.row?.d);
-      update(files);
+      for (const key of Object.keys(localStorage).filter((k) => k.startsWith(scope))) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(key));
+          const item = team && stored.sealed ? await openDraft(account.draftKey, key, stored) : stored;
+          if (!item?.row?.d) continue;
+          if (team && stored.sealed && Date.now() - item.at > 7 * 86400000) {
+            localStorage.removeItem(key);
+            continue;
+          }
+          if (team && !stored.sealed)
+            netMsg("旧版の平文下書きがあります。回収後に退避分を削除してください。");
+          files.push({ ...item, key });
+        } catch {
+          netMsg("読めない下書きがあります。端末の退避分は保持しています。");
+        }
+      }
+      if (scans.current === serial) update(files);
     } catch {
       netMsg("端末の下書きを読み込めません");
     }
@@ -139,15 +183,21 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
       return next;
     });
   }
-  function stash(item) {
+  const versions = useRef(new Map());
+  async function stash(item) {
+    const marker = Symbol();
+    versions.current.set(item.key, marker);
     try {
-      localStorage.setItem(item.key, JSON.stringify({ ...item, before: undefined }));
+      const text = JSON.stringify({ ...item, before: undefined });
+      const data = team ? await seal(account.draftKey, item.key, text) : text;
+      if (versions.current.get(item.key) === marker) localStorage.setItem(item.key, data);
       return true;
     } catch {
       return false;
     }
   }
   function remove(key) {
+    versions.current.delete(key);
     try {
       localStorage.removeItem(key);
     } catch {
@@ -186,7 +236,7 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
           state.current.pending = null;
           state.current.failed = last;
           setFailed(true);
-          const backed = stash(last);
+          const backed = await stash(last);
           if (e.current) upsert(e.current);
           else if (item.before) upsert(item.before);
           Err(
@@ -234,7 +284,9 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
     B(true);
     state.current.action = action;
     setTransition(action);
-    if (!stash(item)) netMsg("端末退避不可。保存完了まで閉じないでください。");
+    void stash(item).then((ok) => {
+      if (!ok) netMsg("端末退避不可。保存完了まで閉じないでください。");
+    });
     if (!action) upsert(row);
     clearTimeout(state.current.timer);
     const start = async () => {
@@ -332,10 +384,10 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
           <span>{err}</span>
           {failed && <button onClick={() => download(state.current.failed.row)}>入力をJSONで保存</button>}
           <button
-            onClick={() => {
+            onClick={async () => {
               if (
                 !state.current.failed ||
-                stash(state.current.failed) ||
+                (await stash(state.current.failed)) ||
                 confirm("未退避の入力が消えます。再読込しますか？")
               ) {
                 state.current.failed = null;
@@ -366,7 +418,7 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
                   未確定の下書き　{row.id} {row.d.title}
                 </strong>
                 <p>
-                  {new Date(item.at).toLocaleString("ja-JP")} ·{" "}
+                  {new Date(item.at).toLocaleString("ja-JP")} · {team && "端末退避は7日間 · "}
                   {same ? "保存結果を確認してください" : "版が異なるため上書きできません"}
                 </p>
               </div>
