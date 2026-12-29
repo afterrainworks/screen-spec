@@ -1,6 +1,6 @@
 # M21　CSV再読込の操作列を検査する
 
-[Issue #60](https://github.com/itwillrain/screen-spec/issues/60) の対象は、[CSVの比較用DSL](../../examples/yabane/exchange.screen)に記述した値更新と外部要求を、実行と検証で共有すること。M13で呼び出し側が補っていた set、copy、request をこの例では Rust の呼び出し側に転記しない。既存の YAML と TypeScript Runtime は変更しない。
+[Issue #60](https://github.com/afterrainworks/screen-spec/issues/60) の対象は、[CSVの比較用DSL](../../examples/yabane/exchange.screen)に記述した値更新と外部要求を、実行と検証で共有すること。M13で呼び出し側が補っていた set、copy、request をこの例では Rust の呼び出し側に転記しない。既存の YAML と TypeScript Runtime は変更しない。
 
 ## 実行例
 
@@ -29,7 +29,7 @@
 
 ## M22　応答が前後する場合
 
-[Issue #61](https://github.com/itwillrain/screen-spec/issues/61) では、1セッションにつき追跡する操作を1種類、処理中の要求を1件に限定する。
+[Issue #61](https://github.com/afterrainworks/screen-spec/issues/61) では、1セッションにつき追跡する操作を1種類、処理中の要求を1件に限定する。
 
 - `start parseCsv reject csv:text` は処理中の二重読込を拒否する。`refresh` の `start parseCsv latest csv:text` は引数の検査が成功した時点で前の要求を失効させる。追跡中は通常の input を拒否し、latest のみ状態と条件に従って許可する。
 - ホストは発行元の Session と Request.id を対で保持し、結果を同じ Session へ `Message::outcome("success", id, values)` などで返す。ID は1から開始し、失敗後に同じ CSV で read を再試行しても新しい番号になる。自動再送はしない。画面を作り直した場合は古い Session の応答を破棄する。

@@ -1,6 +1,6 @@
 # 値を使える場所と、型が確定する条件
 
-[M34.1 #118](https://github.com/itwillrain/screen-spec/issues/118) の比較実験。[文法表と3画面](action-grammar.md)が入力で、[Node.js の検査](../../experiments/m34-1/semantics.node-test.mjs)が再現手段。決定した3件は末尾に記載。現行の実行経路や公開構文には未採用。
+[M34.1 #118](https://github.com/afterrainworks/screen-spec/issues/118) の比較実験。[文法表と3画面](action-grammar.md)が入力で、[Node.js の検査](../../experiments/m34-1/semantics.node-test.mjs)が再現手段。決定した3件は末尾に記載。現行の実行経路や公開構文には未採用。
 
 ## 「見積がある」をどこで確認するか
 
@@ -78,6 +78,6 @@ node --test experiments/m34-1/semantics.node-test.mjs
 
 ## M34.1 での決定
 
-- [#133](https://github.com/itwillrain/screen-spec/issues/133) null でない保証は同一評価内だけで引き継ぐ。状態遷移を越えた利用には再確認が必要。
-- [#134](https://github.com/itwillrain/screen-spec/issues/134) 見えている値と同名のローカル宣言を禁止する。
-- [#135](https://github.com/itwillrain/screen-spec/issues/135) money と int の暗黙変換を禁止する。通貨別の型は導入しない。
+- [#133](https://github.com/afterrainworks/screen-spec/issues/133) null でない保証は同一評価内だけで引き継ぐ。状態遷移を越えた利用には再確認が必要。
+- [#134](https://github.com/afterrainworks/screen-spec/issues/134) 見えている値と同名のローカル宣言を禁止する。
+- [#135](https://github.com/afterrainworks/screen-spec/issues/135) money と int の暗黙変換を禁止する。通貨別の型は導入しない。

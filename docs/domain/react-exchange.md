@@ -35,7 +35,7 @@ return <Exchange store={store} />;
 
 ## M30　React Hooks とフォーム
 
-[Issue #69](https://github.com/itwillrain/screen-spec/issues/69) の [Hooks](../../apps/viewer/examples/screen-hooks.ts) はソースとして利用する。npm 公開は行わない。M17 と同じストアを使い、画面全体の購読を項目ごとの購読に変更した。生成した評価器は表示条件と操作可否、分岐を担当する。外部の配列から件数への変換と Promise の成否からイベントへの対応はストアに残る。
+[Issue #69](https://github.com/afterrainworks/screen-spec/issues/69) の [Hooks](../../apps/viewer/examples/screen-hooks.ts) はソースとして利用する。npm 公開は行わない。M17 と同じストアを使い、画面全体の購読を項目ごとの購読に変更した。生成した評価器は表示条件と操作可否、分岐を担当する。外部の配列から件数への変換と Promise の成否からイベントへの対応はストアに残る。
 
 ```tsx
 import { createExchange, useField, useEvent, useValue } from "./exchange.js";

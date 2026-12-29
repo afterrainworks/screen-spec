@@ -1,6 +1,6 @@
 # M16　TypeScript から画面仕様を使う
 
-[Issue #33](https://github.com/itwillrain/screen-spec/issues/33) では型と操作評価に必要なデータをビルド時に生成する。実行時は専用のエントリ `@screen-spec/core/runtime` で M7 の条件評価・操作可否・分岐選択を共有する。追加依存はない。
+[Issue #33](https://github.com/afterrainworks/screen-spec/issues/33) では型と操作評価に必要なデータをビルド時に生成する。実行時は専用のエントリ `@screen-spec/core/runtime` で M7 の条件評価・操作可否・分岐選択を共有する。追加依存はない。
 
 ## 使い方
 
@@ -53,7 +53,7 @@ Yabane の CSV 取込1画面。Node v24.24.0 で各処理を1,000回準備後、
 
 ## M29　値更新と外部要求
 
-[Issue #68](https://github.com/itwillrain/screen-spec/issues/68) で第3引数にイベントごとの M13 の TransitionRule を追加した。上の生成例で source を次のように置き換える。
+[Issue #68](https://github.com/afterrainworks/screen-spec/issues/68) で第3引数にイベントごとの M13 の TransitionRule を追加した。上の生成例で source を次のように置き換える。
 
 ```ts
 const source = generateScreenModule(screen, { candidateTaskCount: "number" }, {

@@ -8,7 +8,7 @@ info:
   description: サンプル向けのユーザー管理 API。
   contact:
     name: screen-spec
-    url: https://github.com/itwillrain/screen-spec
+    url: https://github.com/afterrainworks/screen-spec
   license:
     name: MIT
 servers:

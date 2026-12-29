@@ -5,7 +5,7 @@
 1. 空の作業場所でターミナルを開き、次を実行します。Git、Node.js 24、rustc とリンカー、エディタが使える Linux 環境を想定しています。
 
    ```sh
-   git clone --depth 1 https://github.com/itwillrain/screen-spec.git
+   git clone --depth 1 https://github.com/afterrainworks/screen-spec.git
    cd screen-spec
    node experiments/m34-evaluation/first-run/trial.mjs
    ```

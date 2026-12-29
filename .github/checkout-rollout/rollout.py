@@ -9,7 +9,7 @@ START = '2026-12-26T18:33:17Z'  # #287 merged
 STEPS = ('Build isolated base and head',
          'Compare every PR including Markdown and unknown impact',
          'Report first differences')
-ROOT = 'https://github.com/itwillrain/screen-spec'
+ROOT = 'https://github.com/afterrainworks/screen-spec'
 
 
 def assess(prs, runs):

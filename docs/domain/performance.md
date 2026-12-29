@@ -1,6 +1,6 @@
 # M18　性能と互換性を検査する
 
-[最初の仕様を作成・診断・修正する](quickstart.md) ／ [Issue #35](https://github.com/itwillrain/screen-spec/issues/35)
+[最初の仕様を作成・診断・修正する](quickstart.md) ／ [Issue #35](https://github.com/afterrainworks/screen-spec/issues/35)
 
 [180・300画面の初回検査、再診断、生成、Viewer、共通項目の影響確認](project-scale.md)もリリース候補で実施する。
 

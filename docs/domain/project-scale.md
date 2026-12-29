@@ -1,6 +1,6 @@
 # M33.6　180画面と300画面での検証・生成・閲覧
 
-[課題 #92](https://github.com/itwillrain/screen-spec/issues/92) ／ [M34 の採用基準 #73](https://github.com/itwillrain/screen-spec/issues/73) ／ [全指標の最小値・中央値・最大値](project-scale.baseline.json)
+[課題 #92](https://github.com/afterrainworks/screen-spec/issues/92) ／ [M34 の採用基準 #73](https://github.com/afterrainworks/screen-spec/issues/73) ／ [全指標の最小値・中央値・最大値](project-scale.baseline.json)
 
 300画面では全件の初回検査に4.02秒かかる一方、1ファイルの誤記診断は9.35 msだった。編集のたびに全件を検査せず、変更した画面とその参照元を調べる方針を維持する。Viewer は初回に全画面を読み込むため、次に最適化を検討するなら初期表示を優先する。
 
@@ -21,7 +21,7 @@
 | 検証実行から判定表示 | 30.3 | 30.4 |
 | 検証後にGCしたページのV8使用ヒープ | 21.26 | 31.81 |
 
-300画面の検証ボタン表示は5回のうち1回が526.9 ms。追加の5回でも中央値120.1 ms、最大400.1 msで、同じ回の検索も100.5 msだった。表と基準ファイルには最初の5回を採用した。アプリ内の処理と自動テストの待機を分けて調べるため、[調査課題 #103](https://github.com/itwillrain/screen-spec/issues/103) に記録した。
+300画面の検証ボタン表示は5回のうち1回が526.9 ms。追加の5回でも中央値120.1 ms、最大400.1 msで、同じ回の検索も100.5 msだった。表と基準ファイルには最初の5回を採用した。アプリ内の処理と自動テストの待機を分けて調べるため、[調査課題 #103](https://github.com/afterrainworks/screen-spec/issues/103) に記録した。
 
 Node の RSS は起動、入力生成、索引の保持、一時領域、GC のタイミングを含むプロセス全体の最大値。画面を増やすとメモリが減るとは結論できない。ページのヒープはブラウザ全体のメモリを含まない。2列の比較は規模による差で、異なるリビジョン間の速度変化は未判定。
 

@@ -1,6 +1,6 @@
 # M15　画面の API Binding と OpenAPI の照合
 
-[Issue #32](https://github.com/itwillrain/screen-spec/issues/32) の検証は core の TypeScript API から明示的に実行する。画面の参照は先に解決し、呼び出し側が specRef に対応する OpenAPI 文書を渡す。
+[Issue #32](https://github.com/afterrainworks/screen-spec/issues/32) の検証は core の TypeScript API から明示的に実行する。画面の参照は先に解決し、呼び出し側が specRef に対応する OpenAPI 文書を渡す。
 
 ```ts
 const issues = checkApiBinding(screen, "updateUser", usersApi);

@@ -1,12 +1,12 @@
 # FORMSで購入条件の変更を評価する
 
-[M34.7](https://github.com/itwillrain/screen-spec/issues/123) ・ [M34.8](https://github.com/itwillrain/screen-spec/issues/124) ・ [合格基準](https://github.com/itwillrain/screen-spec/issues/159)
+[M34.7](https://github.com/afterrainworks/screen-spec/issues/123) ・ [M34.8](https://github.com/afterrainworks/screen-spec/issues/124) ・ [合格基準](https://github.com/afterrainworks/screen-spec/issues/159)
 
 **搬入確認欄を追加しても、購入条件に結び付け忘れると型検査を通る。** まず、見積に同意済みでも搬入未確認なら確認画面に進めないという期待値 R1 を、独立した操作テストとして残したい。文法を増やす前に、この例を検証から実行まで通す。
 
 ## M34.7 何が検出できたか
 
-[固定版のCart](https://github.com/itwillrain/screen-spec/blob/7f242e051c65259622dd73ba483b8872d52eb1ba/docs/domain/action-grammar.md) に搬入確認を追加した。一つの要件変更で、下書きの初期値、入力欄、共有条件 canBuy の **3か所** を手で指定する。確認と確定は同じ条件を参照するので個別修正は0か所。実験ではこの変更をメモリ内で再現する。
+[固定版のCart](https://github.com/afterrainworks/screen-spec/blob/7f242e051c65259622dd73ba483b8872d52eb1ba/docs/domain/action-grammar.md) に搬入確認を追加した。一つの要件変更で、下書きの初期値、入力欄、共有条件 canBuy の **3か所** を手で指定する。確認と確定は同じ条件を参照するので個別修正は0か所。実験ではこの変更をメモリ内で再現する。
 
 [期待値11件と変更例](cases.json) を先に固定した。下表は仕様を読んだ結果と、各変更を単独で入れた際の M34.1 実験用 check の判定。実際の決済、画面操作、Rustや製品版の形式検証は実行していない。
 
@@ -40,7 +40,7 @@ Node 24.24.0 で5回とも既存132件と計測用1件が成功。プロセス�
 
 ## 続報　同じ6件をRust・不変条件検証・Runtimeで照合する
 
-**固定した6件中、5件で禁止操作の反例が出た。残る1件はRustが実行前に拒否した。** 基準版と文言変更3件は誤検出なし。先の0/6は M34.1 の意味解析単独の結果。今回は [#161 の固定版](https://github.com/itwillrain/screen-spec/tree/e94a1cc466428413ad824d8c340d24e40c9b81fb) と [既存の不変条件検証](https://github.com/itwillrain/screen-spec/blob/ad03a46ef19c5b371c14c0a30ffd1161bf60c42d/packages/core/src/invariant.ts) を [評価用スクリプト](verify.mjs) でつないだ。#159 の固定セットに限った実験結果であり、公開CLI単独での達成は未判定。
+**固定した6件中、5件で禁止操作の反例が出た。残る1件はRustが実行前に拒否した。** 基準版と文言変更3件は誤検出なし。先の0/6は M34.1 の意味解析単独の結果。今回は [#161 の固定版](https://github.com/afterrainworks/screen-spec/tree/e94a1cc466428413ad824d8c340d24e40c9b81fb) と [既存の不変条件検証](https://github.com/afterrainworks/screen-spec/blob/ad03a46ef19c5b371c14c0a30ffd1161bf60c42d/packages/core/src/invariant.ts) を [評価用スクリプト](verify.mjs) でつないだ。#159 の固定セットに限った実験結果であり、公開CLI単独での達成は未判定。
 
 |変更|独立した禁止条件|実際の反例または診断|
 |---|---|---|
@@ -90,9 +90,9 @@ Rust の check_screen を上記と同じ手順で現在の作業ツリーにも�
 |実例|変更範囲|手作業・自動処理|CIジョブのログ区間|
 |---|---|---|---|
 |仕様変更 FORMS|3か所、利用側の2操作は変更不要|人の時間は未計測。上記の計測用テストは別集計|この評価PRのCIは製品の変更時間に含めない|
-|[仕様の誤り #99](https://github.com/itwillrain/screen-spec/pull/99)|条件修正1行。実験全体は文書・テストを含む7ファイル|AIの初稿書出しから修正後の試験まで24.85秒。人の工数は未計測|[37.47秒](https://github.com/itwillrain/screen-spec/actions/runs/51797367152)|
+|[仕様の誤り #99](https://github.com/afterrainworks/screen-spec/pull/99)|条件修正1行。実験全体は文書・テストを含む7ファイル|AIの初稿書出しから修正後の試験まで24.85秒。人の工数は未計測|[37.47秒](https://github.com/afterrainworks/screen-spec/actions/runs/51797367152)|
 |[不具合修正を含むYabane導入](https://github.com/itwillrain/yabane/pull/1)|14ファイル中、同期スクリプト1、同期先5、アプリ2、テスト2、ADR1、設定・依存3|入力変更後の遅延応答対策。導入と依存更新が混在し、修正単体の工数は分離不能|[88.66秒](https://github.com/itwillrain/yabane/actions/runs/51789495223)|
-|[依存更新 #56](https://github.com/itwillrain/screen-spec/pull/56)|tsx更新でマニフェストとロックの2ファイル。専用のテスト・文書変更0|Dependabot作成。人の確認時間は未計測|[33.95秒](https://github.com/itwillrain/screen-spec/actions/runs/51796832476)|
+|[依存更新 #56](https://github.com/afterrainworks/screen-spec/pull/56)|tsx更新でマニフェストとロックの2ファイル。専用のテスト・文書変更0|Dependabot作成。人の確認時間は未計測|[33.95秒](https://github.com/afterrainworks/screen-spec/actions/runs/51796832476)|
 
 各ジョブの最初と最後のログ時刻の差。キュー待ち、再実行、開発者の拘束時間は不明。単発で環境・内容も異なるため改善率には使わない。
 

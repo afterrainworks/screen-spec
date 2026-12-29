@@ -1,10 +1,18 @@
 # screen-spec
 
-[![CI](https://github.com/itwillrain/screen-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/itwillrain/screen-spec/actions/workflows/ci.yml)
+[![CI](https://github.com/afterrainworks/screen-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/afterrainworks/screen-spec/actions/workflows/ci.yml)
+
+## Web編集版（先行版）
+
+[導入手順と保存上の注意](next/npm/README.md) · [公開手順](next/RELEASE.md)
+
+npm公開後は `npm install -DE @afterrainworks/screen-spec@next` と `npx screen-spec-web` で起動できます。非機密データを使ったローカル評価用です。
+
+## DSL版
 
 画面の振る舞いを一度記述し、設計レビュー、実装、テストで共有するための言語とツールです。
 
-[専用DSL（`.screen`）](docs/domain/quickstart.md) から公開11画面を生成します。Yabane 3画面と管理系8画面の操作をViewerで確認できます。共通項目、OpenAPI、Fixtureは各定義を参照します。[移行状況と残課題](https://github.com/itwillrain/screen-spec/issues/116)
+[専用DSL（`.screen`）](docs/domain/quickstart.md) から公開11画面を生成します。Yabane 3画面と管理系8画面の操作をViewerで確認できます。共通項目、OpenAPI、Fixtureは各定義を参照します。[移行状況と残課題](https://github.com/afterrainworks/screen-spec/issues/116)
 
 
 ## 現行版の機能
@@ -20,7 +28,7 @@
 
 ## 開発計画
 
-[Screen Spec Roadmap](https://github.com/users/itwillrain/projects/1) で進捗を管理しています。[DSLへの移行課題 #116](https://github.com/itwillrain/screen-spec/issues/116) と [Yabaneの比較例](examples/yabane/README.md) で、切り替えに必要な検証を確認できます。
+[Screen Spec Roadmap](https://github.com/users/itwillrain/projects/1) で進捗を管理しています。[DSLへの移行課題 #116](https://github.com/afterrainworks/screen-spec/issues/116) と [Yabaneの比較例](examples/yabane/README.md) で、切り替えに必要な検証を確認できます。
 
 [言語設計の原則と責務](docs/domain/language-design.md) ／ [初期の検証計画（M11〜M18）](ROADMAP.md)
 
@@ -175,7 +183,7 @@ Core から CLI やアプリへの参照は禁止です。Viewer と CLI は Cor
 | main への push | 通常の PR 検証に加えて Docs と Viewer をビルド |
 | 手動実行 | main と同じ検証に加えて Playwright で Viewer の E2E を実行 |
 
-Viewer の動作確認が必要なときは [Actions の CI](https://github.com/itwillrain/screen-spec/actions/workflows/ci.yml) で **Run workflow** から対象ブランチを選びます。ローカルでは Chromium を準備して `pnpm run test:e2e` を実行します。
+Viewer の動作確認が必要なときは [Actions の CI](https://github.com/afterrainworks/screen-spec/actions/workflows/ci.yml) で **Run workflow** から対象ブランチを選びます。ローカルでは Chromium を準備して `pnpm run test:e2e` を実行します。
 
 ## ドキュメントサイト
 

@@ -1,0 +1,23 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><style>body{padding:12px;font:14px/1.5 system-ui;color:#202134}button,input,a{padding:9px;font:16px system-ui}input{width:95px}button{border:none;background:#5534bb;color:white;border-radius:6px}a{display:block}a[hidden]{display:none}</style>
+<form><label>画面ID　<input required pattern="[A-Za-z][a-zA-Z0-9_-]{1,19}" placeholder="S005"></label> <br><input style="width:92%;margin:8px 0" required id="origin" placeholder="FigmaファイルのURL"><br><textarea required style="width:95%;height:80px" placeholder="項目名を1行1件で貼り付け"></textarea><br><button>書き出す</button></form>
+<p>設計担当が画面IDと項目名一覧を指定します。表示テキストが一致する候補のみを抽出します。機密情報に注意してください。</p><output></output><a hidden>JSONを保存</a>
+<script>
+const button=document.querySelector('button'),out=document.querySelector('output'),link=document.querySelector('a')
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const m=document.querySelector('#origin').value.trim().match(/^https:\/\/(?:www\.)?figma\.com\/(?:design|file)\/([a-zA-Z0-9_-]+)/);if(!m){out.textContent="デザインファイルのURLを確認してください";return}button.disabled=true;link.hidden=true;out.textContent="画像を処理中…";parent.postMessage({pluginMessage:{source:m[1],names:document.querySelector("textarea").value.split(/\r?\n/).map(x=>x.normalize("NFKC").trim()).filter(Boolean),screen:document.querySelector("input").value.toUpperCase()}},"*")}
+onmessage=async e=>{
+ const msg=e.data.pluginMessage;if(!msg)return
+ try{
+ if(msg.error)throw Error(msg.error)
+ for(const p of msg.pages){
+ let raw="";for(let i=0;i<p.png.length;i+=16384)raw+=String.fromCharCode(...p.png.slice(i,i+16384))
+ p.png=btoa(raw)
+ }
+ const payload=JSON.stringify({format:"screen-spec/1",screen:msg.screen,pages:msg.pages})
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(payload))),x=>x.toString(16).padStart(2,"0")).join("")
+ const blob=new Blob([JSON.stringify({payload,digest})],{type:"application/json"})
+ if(blob.size>40*1024*1024)throw Error("40MBを超えました。画像を縮小してください")
+ if(link.href)URL.revokeObjectURL(link.href)
+ link.href=URL.createObjectURL(blob);link.download=msg.screen+".screen.json";link.hidden=false;out.textContent=msg.pages.length+" 枚"
+ }catch(e){out.textContent=String(e)}finally{button.disabled=false}
+}
+</script></html>

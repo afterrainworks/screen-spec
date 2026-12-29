@@ -1,12 +1,12 @@
 # M34.6.0　Viewerの情報設計
 
-[親課題 #122](https://github.com/itwillrain/screen-spec/issues/122) ／ [実装の順序](https://github.com/users/itwillrain/projects/1/views/1?filterQuery=M34.6) ／ [現行デザイン規約](../../DESIGN.md)
+[親課題 #122](https://github.com/afterrainworks/screen-spec/issues/122) ／ [実装の順序](https://github.com/users/itwillrain/projects/1/views/1?filterQuery=M34.6) ／ [現行デザイン規約](../../DESIGN.md)
 
 設計・開発・QAが同じ画面を開き、「いつ操作できるか」「どうなるか」「何を根拠に判断したか」を説明できることを目標にする。本書は移行先の設計。現行版の手順は[操作検証](viewer-verification.md)を参照する。
 
 ## 最初の一往復
 
-[CSV取り込みの反映操作](https://itwillrain.github.io/screen-spec/viewer/?screen=yabane-exchange&tab=verify&event=apply)で「読込に失敗しても、前の候補を反映できてしまうか」を調べる。
+[CSV取り込みの反映操作](https://afterrainworks.github.io/screen-spec/viewer/?screen=yabane-exchange&tab=verify&event=apply)で「読込に失敗しても、前の候補を反映できてしまうか」を調べる。
 
 1. 画面名、操作、検証する問いを先に示す。「読込失敗」を検査すると「指定した4通りすべてで反映不可」と表示する。候補自体が消去されたかは、この結果だけでは判断できない。
 2. 「候補あり・なし」を検査すると「4通り中2通りで反映可能」と表示する。「すべて反映不可」という仮説への反例であり、直ちに不具合とはいえない。
@@ -59,7 +59,7 @@ PR差分だけで調べた場合と比較する。順序を入れ替え、見落
 
 今回追加する依存はない。Viewerは既存の表示用データと検証結果を読む。構文、CST、式評価、永続化の責務を増やさない。
 
-- [M43](https://github.com/itwillrain/screen-spec/issues/113) で、開いている画面の定義を探し、判定根拠に移動する読取専用の課題を試す。ブラウザ上の操作公開には[WebMCP](https://developer.chrome.com/blog/ai-webmcp-origin-trial)を候補とし、リポジトリの検索・検証とは権限と対象を分ける。未対応環境でも通常操作を維持する。
+- [M43](https://github.com/afterrainworks/screen-spec/issues/113) で、開いている画面の定義を探し、判定根拠に移動する読取専用の課題を試す。ブラウザ上の操作公開には[WebMCP](https://developer.chrome.com/blog/ai-webmcp-origin-trial)を候補とし、リポジトリの検索・検証とは権限と対象を分ける。未対応環境でも通常操作を維持する。
 - 対話の需要が確認できたら [AI SDK UI](https://ai-sdk.dev/docs/ai-sdk-ui/overview) や [AI Elements](https://vercel.com/changelog/introducing-ai-elements) を比較する。判定の正本は検証器に置き、生成した説明から元の結果を参照できるようにする。
 - 現行操作と同じ課題で成功率、時間、誤操作、初期転送量、外部送信の範囲、更新・撤去の手間を比較する。無効化しても閲覧と検証が成立し、明確な改善が確認できるまで標準依存にしない。
 
@@ -79,7 +79,7 @@ PR差分だけで調べた場合と比較する。順序を入れ替え、見落
 ## M34.6.4 で利用できる操作
 
 - 「振る舞い」で操作を選択し、実行権限、起点、分岐、成功・失敗時の結果を読む。権限表がある場合は[権限の決定規則](../decisions/0004-access-control-matrix.md)に従い、未指定による拒否を区別する。権限表自体がなければ判定を表示しない。
-- [ユーザー編集の送信](https://itwillrain.github.io/screen-spec/viewer/?screen=user-edit&tab=states&event=submit)で、通常の失敗先と HTTP 400・VALIDATION_ERROR の遷移先を比較する。失敗先を起点とする操作は復帰の候補。条件式や実行可否は「この操作を検証」で確認する。
+- [ユーザー編集の送信](https://afterrainworks.github.io/screen-spec/viewer/?screen=user-edit&tab=states&event=submit)で、通常の失敗先と HTTP 400・VALIDATION_ERROR の遷移先を比較する。失敗先を起点とする操作は復帰の候補。条件式や実行可否は「この操作を検証」で確認する。
 - 「連携」で画面遷移の起点、遷移元・先をたどる。パラメータと項目から関連 API に移動し、API の送信元や反映先から定義に戻れる。直接参照を識別できる箇所をリンクにし、複合式の値は計算しない。
 - 操作と API はキーボードで一覧からも選べる。図は開いたときに描画する。既存の URL の `states`・`access` は「振る舞い」、`params`・`transitions`・`api` は「連携」の各節を開く。
 

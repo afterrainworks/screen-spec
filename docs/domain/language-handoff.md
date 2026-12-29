@@ -1,6 +1,6 @@
 # M34.1 から実装へ渡す範囲
 
-[設計 #118](https://github.com/itwillrain/screen-spec/issues/118) ／ [移行 #116](https://github.com/itwillrain/screen-spec/issues/116) ／ [ADR 0016](../decisions/0016-dsl-compiler.md)
+[設計 #118](https://github.com/afterrainworks/screen-spec/issues/118) ／ [移行 #116](https://github.com/afterrainworks/screen-spec/issues/116) ／ [ADR 0016](../decisions/0016-dsl-compiler.md)
 
 #153〜#155 はA案で確定。3画面の11件を最初の実装基準とし、文法全体・公開互換性・本番切替は別に判断する。複合キーは `key (row.member, row.week)` の順序付きの列とする。週別の `??` と `if` は個別比較し、共通文法への追加を保留する。
 
@@ -56,7 +56,7 @@ node --test experiments/m34-1/semantics.node-test.mjs
 ## 先行実装との境界と順序
 
 1. **Rustで照合**。11件で比較する。意味診断の位置は元のソースで照合し、絵文字とCRLFを含む例でエディター向けUTF-16位置を別途確認する。Node試作を配布物に加えない。
-2. **週別の意味を維持**。[先行例](../../examples/yabane/weekly.screen) の member と week は組で扱う。[#154](https://github.com/itwillrain/screen-spec/issues/154) に従い連結文字列に変換しない。[#155](https://github.com/itwillrain/screen-spec/issues/155) で補完と条件選択を比較し、空欄は標準80、明示0は0、期間外の下書きは復帰時に保持。percent の丸めを int の範囲拒否に置換しない。#137 の既存試験を維持する。
+2. **週別の意味を維持**。[先行例](../../examples/yabane/weekly.screen) の member と week は組で扱う。[#154](https://github.com/afterrainworks/screen-spec/issues/154) に従い連結文字列に変換しない。[#155](https://github.com/afterrainworks/screen-spec/issues/155) で補完と条件選択を比較し、空欄は標準80、明示0は0、期間外の下書きは復帰時に保持。percent の丸めを int の範囲拒否に置換しない。#137 の既存試験を維持する。
 3. **実行結果を照合**。#116 でRustの出力をTypeScriptで読み、#105 の短絡と未観測、CSVの0件・失敗・取消後の遅延応答、[非同期判定例](action-grammar.md#次に実行系で確認する判定例)と上のEC表を独立の期待値で検査する。キー付き通信、外部照合、二重注文防止を型検査の成功から推定しない。
 4. **切替は画面ごと**。CLI・Runtime・Viewer・LSPで欠落がないこと、同条件での初回解析・編集p95・メモリ・配布量の差を確認。大きな差は採用前に相談する。正本を .screen に切り替え、旧画面YAML経路を撤去する方針を維持する。二重の手修正や互換読込は増やさない。
 

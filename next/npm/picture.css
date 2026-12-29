@@ -1,0 +1,356 @@
+.designhead,
+.mapping {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.designhead button {
+  margin-left: auto;
+}
+.mapping {
+  margin: 12px 0;
+}
+.mapping select {
+  max-width: 100%;
+  flex: 1;
+  min-width: 168px;
+}
+.mapping small {
+  width: 100%;
+}
+.photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  user-select: none;
+}
+.photo.draw {
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.photo button,
+.photo i {
+  display: block;
+  position: absolute;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 1.5px solid #bc2841;
+  border-radius: 4px;
+  background: transparent;
+  opacity: 1;
+  color: white;
+}
+.photo button span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #ac1833;
+  color: white;
+  font: 600 12px/1.4 monospace;
+  padding: 0 4px;
+  border-radius: 0 0 0 4px;
+}
+.photo button:is(:focus, :hover, .hot),
+.photo i {
+  z-index: 2;
+  outline: 2px solid #6342df;
+  outline-offset: -2px;
+  background: #8b6cfa26;
+}
+.photo button.hot span {
+  background: #5035af;
+}
+.draw > * {
+  pointer-events: none;
+}
+.design input[hidden] {
+  display: none;
+}
+.paging select {
+  width: auto;
+}
+@media (max-width: 600px) {
+  .photo button span {
+    font-size: 10px;
+  }
+  .paging small {
+    flex: 1;
+  }
+  .designhead button {
+    margin: 0;
+  }
+  .paging {
+    flex-wrap: wrap;
+  }
+  .design select {
+    font-size: 16px;
+  }
+}
+.photoViewport {
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.photo:not(.draw) {
+  min-width: 600px;
+}
+.photoViewport:focus-within {
+  scroll-padding: 6px;
+}
+@media (max-width: 700px) {
+  .photo:not(.draw) button span {
+    font-size: 12px;
+  }
+  .photoViewport:has(.photo:not(.draw))::before {
+    content: "左右にスクロールして全体を確認";
+    display: block;
+    color: inherit;
+    font-size: 12px;
+    margin-top: 10px;
+  }
+}
+.bulk {
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100dvh - 48px - var(--safe-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  padding: 20px;
+  scroll-padding-block: 16px;
+}
+body:has(.bulk[open]) {
+  overflow: hidden;
+}
+.bulkTitle,
+.bulkActions,
+.ack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bulkTitle {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.bulkTitle h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.bulkTitle button {
+  padding: 0;
+  width: 44px;
+}
+.bulkActions {
+  margin-top: 16px;
+}
+.bulkActions select {
+  flex: 1;
+  min-width: 0;
+}
+.bulk .photo {
+  margin-top: 0;
+}
+.bulk .photoViewport {
+  margin: 12px 0;
+}
+.bulk select {
+  width: 100%;
+  max-width: 100%;
+  font-size: 16px;
+}
+.bulk .ack {
+  flex-wrap: nowrap;
+  margin: 16px 0;
+  min-height: 44px;
+}
+.bulk .ack input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #ad92f3;
+}
+.bulk a,
+.bulkStats {
+  color: var(--accent);
+}
+.bulk > :last-child {
+  margin-bottom: 0;
+}
+.bulk .photo i {
+  outline: 3px solid #ca1931;
+  background: #ca19311a;
+}
+@media (max-width: 760px) {
+  .bulk {
+    padding: 16px;
+  }
+  .bulk .bulkActions select {
+    flex-basis: 100%;
+  }
+  .bulk button,
+  .bulk select {
+    min-height: 44px;
+  }
+}
+.pictureCard {
+  container-type: inline-size;
+  min-width: 0;
+}
+.pictureTitle {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px;
+}
+.pictureTitle h2 {
+  font-size: 17px;
+  line-height: 24px;
+  margin: 0 0 4px;
+}
+.pictureTitle small {
+  font-size: 13px;
+  line-height: 20px;
+  display: block;
+  color: var(--muted);
+}
+.pictureTitle button {
+  flex: none;
+}
+.pair184,
+.mediaActions,
+.pictureCard .mapping {
+  display: grid;
+  gap: 8px;
+}
+.pair184 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.pictureCard .mapping {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  margin: 0 0 16px;
+  align-items: center;
+}
+.pictureCard .mapping select {
+  width: 100%;
+  min-width: 0;
+}
+.pictureCard .mapping small,
+.mediaActions {
+  grid-column: 1/-1;
+}
+.mediaActions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mediaActions button:last-child {
+  color: #ffb0ae;
+}
+.pictureCard .mapping button,
+.mediaActions button,
+.pictureTitle button,
+.pair184 button {
+  padding-inline: 8px;
+  min-height: 44px;
+  justify-content: center;
+}
+.pictureCard .mapping small {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 20px;
+}
+.pictureCard .photo {
+  margin: 0;
+}
+.pictureCard .photoViewport:has(.photo:not(.draw))::before {
+  margin: 0 0 8px;
+}
+.pictureCard .paging {
+  margin: 16px 0 0;
+  gap: 8px;
+}
+.pictureCard .paging button,
+.pictureCard .paging select {
+  height: 44px;
+  min-width: 44px;
+}
+.pictureCard .caption {
+  margin: 12px 0 0;
+}
+.pictureCard > p:last-child {
+  margin-bottom: 0;
+}
+@container (max-width:450px) {
+  .pictureCard .mapping {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pictureCard .mapping select {
+    grid-column: 1/-1;
+  }
+  .pictureCard .paging:has(.pageNote) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .pictureCard .paging:has(.pageNote) select {
+    width: 100%;
+    text-align: center;
+  }
+  .pictureCard .paging .pageNote {
+    display: none;
+  }
+}
+@container (max-width:280px) {
+  .pictureTitle button svg {
+    display: none;
+  }
+  .pictureTitle {
+    gap: 8px;
+  }
+  .mediaActions button {
+    padding-inline: 2px;
+  }
+}
+.pictureCard .mapping select {
+  min-height: 44px;
+}
+.bulk .groupOffer {
+  margin: 16px 0 12px;
+  gap: 8px;
+}
+.bulk .photoViewport {
+  max-height: clamp(188px, 34dvh, 350px);
+  border-radius: 8px;
+  scroll-padding: 8px;
+}
+.bulk .photoViewport::before {
+  display: none;
+}
+.bulk label:not(.ack) {
+  margin-bottom: 16px;
+}
+.bulk .bulkActions {
+  gap: 8px;
+}
+.bulk .bulkActions button,
+.bulk select {
+  min-height: 44px;
+}
+.bulk .bulkStats {
+  margin-bottom: 8px;
+}
+.bulk .photo {
+  margin: 0;
+}
+.bulk .photoViewport img {
+  display: block;
+}

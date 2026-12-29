@@ -1,6 +1,6 @@
 # M19.7　小型コンパイラの比較
 
-[Issue #58](https://github.com/itwillrain/screen-spec/issues/58) の判断材料。製品の仕様と公開方法はまだ変更しない。前回の[固定文法の走査](https://github.com/itwillrain/screen-spec/pull/76)に、構文の保持、名前解決、型検査、出力、npm パッケージとブラウザでの実行を加えた。
+[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) の判断材料。製品の仕様と公開方法はまだ変更しない。前回の[固定文法の走査](https://github.com/afterrainworks/screen-spec/pull/76)に、構文の保持、名前解決、型検査、出力、npm パッケージとブラウザでの実行を加えた。
 
 ## 比較の契約
 
@@ -41,7 +41,7 @@ bash experiments/compiler/run.sh
 
 ## 計測結果と提案
 
-[計測ログ](https://github.com/itwillrain/screen-spec/actions/runs/51727185827/job/159907489111)（03a3e58）。Ubuntu 24.04 x64、Node 24.22.3、Go 1.26.11、rustc 1.100.1、Chromium 151.0.7922.34。両言語で CLI と Chromium が共通の12ケースと300操作の期待値に一致した。54,000操作の出力一致は CLI のみで確認した。
+[計測ログ](https://github.com/afterrainworks/screen-spec/actions/runs/51727185827/job/159907489111)（03a3e58）。Ubuntu 24.04 x64、Node 24.22.3、Go 1.26.11、rustc 1.100.1、Chromium 151.0.7922.34。両言語で CLI と Chromium が共通の12ケースと300操作の期待値に一致した。54,000操作の出力一致は CLI のみで確認した。
 
 | 指標 | Rust | Go |
 | --- | ---: | ---: |

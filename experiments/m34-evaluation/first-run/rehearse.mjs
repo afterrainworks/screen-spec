@@ -12,7 +12,7 @@ import { summarize } from "./trial.mjs";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const source = process.argv[2] ?? "local";
 assert.ok(["local", "github"].includes(source));
-const origin = source === "github" ? "https://github.com/itwillrain/screen-spec.git" : root;
+const origin = source === "github" ? "https://github.com/afterrainworks/screen-spec.git" : root;
 const dir = mkdtempSync(join(tmpdir(), "screen-rehearsal-"));
 const cwd = join(dir, "checkout");
 try {

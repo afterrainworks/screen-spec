@@ -1,6 +1,6 @@
 # M34.8　CI待ちと実作業の記録
 
-[保守負担の追試](maintenance.md) ・ [搬入確認の課題](trial.md) ・ [#124](https://github.com/itwillrain/screen-spec/issues/124)
+[保守負担の追試](maintenance.md) ・ [搬入確認の課題](trial.md) ・ [#124](https://github.com/afterrainworks/screen-spec/issues/124)
 
 **Screen Specの依存更新9件（#49〜#57）では、ジョブの開始待ちは中央値7秒・最大18秒、実行は中央値38秒・最大66秒。** 失敗2件を含む。#53・#54 の版ずれに費やした時間は待ち7＋8秒、実行31＋36秒。並行するジョブの合計は人の拘束時間やグループ化の削減効果には使えない。グループ化後の新しい更新はまだ比較対象に含めていない。
 
@@ -10,33 +10,33 @@
 
 | PR | 対象 | 待ち | 実行 | ジョブ |
 | --- | --- | ---: | ---: | --- |
-| [#99](https://github.com/itwillrain/screen-spec/pull/99) | 仕様修正の実験 | 8 | 41 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51797367152/job/160132388113) |
-| [#175](https://github.com/itwillrain/screen-spec/pull/175) | 応答型の修正 | 7 | 49 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51829898458/job/160236049921) |
-| [#179](https://github.com/itwillrain/screen-spec/pull/179) | 表示崩れの修正 | 6 | 50 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51831397380/job/160240818601) |
-| [#49](https://github.com/itwillrain/screen-spec/pull/49) | 依存更新 | 18 | 66 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51830822186/job/160239002946) |
-| [#50](https://github.com/itwillrain/screen-spec/pull/50) | 依存更新 | 14 | 52 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51830838251/job/160239052386) |
-| [#51](https://github.com/itwillrain/screen-spec/pull/51) | 依存更新 | 7 | 32 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51704584264/job/159833838472) |
-| [#52](https://github.com/itwillrain/screen-spec/pull/52) | 依存更新 | 6 | 34 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51704589791/job/159833855474) |
-| [#53](https://github.com/itwillrain/screen-spec/pull/53) | 依存更新 | 7 | 31 | [失敗](https://github.com/itwillrain/screen-spec/actions/runs/51704647506/job/159834046910) |
-| [#54](https://github.com/itwillrain/screen-spec/pull/54) | 依存更新 | 8 | 36 | [失敗](https://github.com/itwillrain/screen-spec/actions/runs/51704668749/job/159834110594) |
-| [#55](https://github.com/itwillrain/screen-spec/pull/55) | 依存更新 | 18 | 40 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51704687203/job/159834169740) |
-| [#56](https://github.com/itwillrain/screen-spec/pull/56) | 依存更新 | 6 | 52 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51828280915/job/160230901971) |
-| [#57](https://github.com/itwillrain/screen-spec/pull/57) | 依存更新 | 7 | 38 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51704721020/job/159834279362) |
-| [#183](https://github.com/itwillrain/screen-spec/pull/183) | 評価の準備 | 7 | 47 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51832851512/job/160245474757) |
-| [#187](https://github.com/itwillrain/screen-spec/pull/187) | 予行の自動化 | 7 | 58 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51833854813/job/160248647610) |
-| [#189](https://github.com/itwillrain/screen-spec/pull/189) | 依存のグループ化 | 7 | 58 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51834760912/job/160251555838) |
-| [#192](https://github.com/itwillrain/screen-spec/pull/192) | ビルド対象の選択 | 18 | 57 | [成功](https://github.com/itwillrain/screen-spec/actions/runs/51836271932/job/160256393403) |
+| [#99](https://github.com/afterrainworks/screen-spec/pull/99) | 仕様修正の実験 | 8 | 41 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51797367152/job/160132388113) |
+| [#175](https://github.com/afterrainworks/screen-spec/pull/175) | 応答型の修正 | 7 | 49 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51829898458/job/160236049921) |
+| [#179](https://github.com/afterrainworks/screen-spec/pull/179) | 表示崩れの修正 | 6 | 50 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51831397380/job/160240818601) |
+| [#49](https://github.com/afterrainworks/screen-spec/pull/49) | 依存更新 | 18 | 66 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51830822186/job/160239002946) |
+| [#50](https://github.com/afterrainworks/screen-spec/pull/50) | 依存更新 | 14 | 52 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51830838251/job/160239052386) |
+| [#51](https://github.com/afterrainworks/screen-spec/pull/51) | 依存更新 | 7 | 32 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51704584264/job/159833838472) |
+| [#52](https://github.com/afterrainworks/screen-spec/pull/52) | 依存更新 | 6 | 34 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51704589791/job/159833855474) |
+| [#53](https://github.com/afterrainworks/screen-spec/pull/53) | 依存更新 | 7 | 31 | [失敗](https://github.com/afterrainworks/screen-spec/actions/runs/51704647506/job/159834046910) |
+| [#54](https://github.com/afterrainworks/screen-spec/pull/54) | 依存更新 | 8 | 36 | [失敗](https://github.com/afterrainworks/screen-spec/actions/runs/51704668749/job/159834110594) |
+| [#55](https://github.com/afterrainworks/screen-spec/pull/55) | 依存更新 | 18 | 40 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51704687203/job/159834169740) |
+| [#56](https://github.com/afterrainworks/screen-spec/pull/56) | 依存更新 | 6 | 52 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51828280915/job/160230901971) |
+| [#57](https://github.com/afterrainworks/screen-spec/pull/57) | 依存更新 | 7 | 38 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51704721020/job/159834279362) |
+| [#183](https://github.com/afterrainworks/screen-spec/pull/183) | 評価の準備 | 7 | 47 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51832851512/job/160245474757) |
+| [#187](https://github.com/afterrainworks/screen-spec/pull/187) | 予行の自動化 | 7 | 58 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51833854813/job/160248647610) |
+| [#189](https://github.com/afterrainworks/screen-spec/pull/189) | 依存のグループ化 | 7 | 58 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51834760912/job/160251555838) |
+| [#192](https://github.com/afterrainworks/screen-spec/pull/192) | ビルド対象の選択 | 18 | 57 | [成功](https://github.com/afterrainworks/screen-spec/actions/runs/51836271932/job/160256393403) |
 | [Yabane #2](https://github.com/itwillrain/yabane/pull/2) | 同期の自動化 | 7 | 83 | [成功](https://github.com/itwillrain/yabane/actions/runs/51835227668/job/160253046902) |
 | [Yabane #3](https://github.com/itwillrain/yabane/pull/3) | semverの修正 | 7 | 94 | [成功](https://github.com/itwillrain/yabane/actions/runs/51835850608/job/160255020851) |
 
-#192 のPRでは docs・Viewer のビルドを両方省略し、[mainのCI](https://github.com/itwillrain/screen-spec/actions/runs/51873719203) で両方成功。[Pages公開](https://github.com/itwillrain/screen-spec/actions/runs/51873719132) と [Yabane #3 統合後のCI](https://github.com/itwillrain/yabane/actions/runs/51873730410) も成功した。実際に依存更新PRで対象ビルドが走ったかは、次回そのPRで確認する。
+#192 のPRでは docs・Viewer のビルドを両方省略し、[mainのCI](https://github.com/afterrainworks/screen-spec/actions/runs/51873719203) で両方成功。[Pages公開](https://github.com/afterrainworks/screen-spec/actions/runs/51873719132) と [Yabane #3 統合後のCI](https://github.com/itwillrain/yabane/actions/runs/51873730410) も成功した。実際に依存更新PRで対象ビルドが走ったかは、次回そのPRで確認する。
 
 ## ジョブ時間を再計算する
 
 リポジトリ直下、Node.js 24系。GitHub CLIで読み取り可能なジョブ一覧を取得する。ツール自体は標準入力のJSONだけを読み、通信やファイル保存を行わない。
 
 ```sh
-gh api 'repos/itwillrain/screen-spec/actions/runs/51836271932/attempts/1/jobs?per_page=100' |
+gh api 'repos/afterrainworks/screen-spec/actions/runs/51836271932/attempts/1/jobs?per_page=100' |
   node experiments/m34-evaluation/measure.mjs ci
 node --test experiments/m34-evaluation/measure.node-test.mjs
 ```

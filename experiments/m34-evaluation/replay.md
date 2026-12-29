@@ -1,6 +1,6 @@
 # CSVの遅延応答とFORMSの再同意を比較する
 
-[#123](https://github.com/itwillrain/screen-spec/issues/123) ・ [実行コード](replay.mjs) ・ [回帰検査](replay.integration.mjs) ・ [評価版 d1db579](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/experiments/m34-evaluation)
+[#123](https://github.com/afterrainworks/screen-spec/issues/123) ・ [実行コード](replay.mjs) ・ [回帰検査](replay.integration.mjs) ・ [評価版 d1db579](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/experiments/m34-evaluation)
 
 **同じ最終状態でも、途中の1手だけ危険な操作が許可されることがある。** FORMSでは数量変更時の同意解除を削ると、見積Bの成功後、再同意前に確認できてしまう。その後に再同意して確認まで進むと差は消える。
 
@@ -20,7 +20,7 @@ node --import tsx experiments/m34-evaluation/replay.mjs "$(git rev-parse HEAD)"
 
 ## CSV
 
-[統合画面の原本](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/composition-syntax.md#L30-L65) を使い、[#177 の単体フローの検査](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/packages/cli/test/screen.e2e.mjs) で固定した遅延失敗の前後を分けた。画面側は入替の既定値 false のまま。AとBは発行された別の要求IDに紐付ける。
+[統合画面の原本](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/composition-syntax.md#L30-L65) を使い、[#177 の単体フローの検査](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/packages/cli/test/screen.e2e.mjs) で固定した遅延失敗の前後を分けた。画面側は入替の既定値 false のまま。AとBは発行された別の要求IDに紐付ける。
 
 | 手 | 基準版の期待値と実測 | refreshの latest を reject に変えた版 |
 | --- | --- | --- |
@@ -33,12 +33,12 @@ node --import tsx experiments/m34-evaluation/replay.mjs "$(git rev-parse HEAD)"
 `accepted: null` は対応する要求が発行されず応答を渡せなかった場合。応答を渡して拒否された false とは区別する。件数の null は未受信で、0件とは異なる。
 
 - pending はBの成功前にAが失敗。基準はAを拒否し、Bの成功後に反映できた。latest はB自身の失敗を受理し current を表示用データに保持。failure は単独のAの失敗、cancel は取消後のA失敗で、どちらも refresh の変更による差なし。
-- zero だけは [件数条件](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/composition-syntax.md#L55-L57) を外す。Bの0件受信時に反映可否だけが変化。label は件数ラベルだけの変更で動作差なし。
-- [Viewer実験版](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/apps/viewer/experiments/dsl-review/README.md) の0件比較と照合できる。反映ボタンは原本63行目、抽出画面34行目。ボタンの行と条件の行は別。読込と応答を1手にまとめた操作や取消後の遅延応答だけでは、AとBを分離した検証を代替できない。
+- zero だけは [件数条件](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/composition-syntax.md#L55-L57) を外す。Bの0件受信時に反映可否だけが変化。label は件数ラベルだけの変更で動作差なし。
+- [Viewer実験版](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/apps/viewer/experiments/dsl-review/README.md) の0件比較と照合できる。反映ボタンは原本63行目、抽出画面34行目。ボタンの行と条件の行は別。読込と応答を1手にまとめた操作や取消後の遅延応答だけでは、AとBを分離した検証を代替できない。
 
 ## FORMS R3
 
-[既存の搬入条件](../ir-verification/delivery.mjs) と[復帰検査11問](../ir-verification/recovery.mjs) を再利用。椅子2脚・上限3のカートから開始。Aは1,200、Bは1,800。初回の同意と搬入確認を済ませ、[数量変更と再計算](https://github.com/itwillrain/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/action-grammar.md#L54-L85) の境界を観測する。確認可否は状態を進めない available で読み、最後に実際の確認操作も行う。
+[既存の搬入条件](../ir-verification/delivery.mjs) と[復帰検査11問](../ir-verification/recovery.mjs) を再利用。椅子2脚・上限3のカートから開始。Aは1,200、Bは1,800。初回の同意と搬入確認を済ませ、[数量変更と再計算](https://github.com/afterrainworks/screen-spec/blob/d1db579bd4beee7ccb49b16b15355ad88808944f/docs/domain/action-grammar.md#L54-L85) の境界を観測する。確認可否は状態を進めない available で読み、最後に実際の確認操作も行う。
 
 | 手 | 基準版 | keep（同意解除を削除） |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ node --import tsx experiments/m34-evaluation/replay.mjs "$(git rev-parse HEAD)"
 
 ## #204 のViewer向け再生との照合
 
-[①の e399334](https://github.com/itwillrain/screen-spec/blob/e3993343b252acd525e4983e29cc67eb3274de13/docs/domain/viewer-ir.md) を別コピーでコンパイルした。上記の比較結果は版番号を除き d1db579 と一致。さらに `toViewerIr` と `replayScreen` で [CSVの5手](trace-csv.json) と [Cartの8手](trace-cart.json) を実行し、[観測結果の検査](trace-check.mjs) に通した。ブラウザへの組み込みは含まない。
+[①の e399334](https://github.com/afterrainworks/screen-spec/blob/e3993343b252acd525e4983e29cc67eb3274de13/docs/domain/viewer-ir.md) を別コピーでコンパイルした。上記の比較結果は版番号を除き d1db579 と一致。さらに `toViewerIr` と `replayScreen` で [CSVの5手](trace-csv.json) と [Cartの8手](trace-cart.json) を実行し、[観測結果の検査](trace-check.mjs) に通した。ブラウザへの組み込みは含まない。
 
 - CSVは4手目のA失敗が accepted=false、preview・2件・反映可能を維持し、5手目に updatePlan を発行。候補文字列・エラー本文は公開トレースの対象外。内部検査で補う。Bを発行しない reject 版にBの応答を渡すと無効な手順になるので、この計画をそのまま流用しない。
 - Cartの基準版とkeep版は5手目に金額と同意欄が非表示。内部値の差が公開トレースで初めて見えるのは6手目。keep版を基準版として検査すると不一致になることも確認した。

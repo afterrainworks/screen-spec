@@ -32,11 +32,11 @@
 
 [2名×2週の操作手順](../../examples/yabane/README.md) を参照。以下は参照版の実装を観測した結果。v0.1 の語彙は変更しない。
 
-### [G02](https://github.com/itwillrain/screen-spec/issues/7)　同じ表示値でも操作可否は異なる
+### [G02](https://github.com/afterrainworks/screen-spec/issues/7)　同じ表示値でも操作可否は異なる
 
 **既存機能で記述可能。** Fixture の `expected.fields` は初期値を記録する。初期表示を Event として切り出すと `expects.fields` に値と活性を併記できる。生成したテスト項目に a14 は0かつ編集可、b14 は0かつ編集不可が残る。鈴木の開始週を21日から14日に戻すと b14 は50かつ編集可になる。保持値は初期表示の0から復元できないため、前提データにも残す。
 
-### [G03](https://github.com/itwillrain/screen-spec/issues/8)　変更先はメンバーIDと週開始日で指定する
+### [G03](https://github.com/afterrainworks/screen-spec/issues/8)　変更先はメンバーIDと週開始日で指定する
 
 **固定例は記述規約で対応。** 4セルで Event を共有し、Event Context にメンバーID、週開始日、入力文字列を宣言する。行番号や表示名は識別に使わない。セルの短いキーはこの例の表示項目を指すだけで、キーを分解してIDを計算しない。
 
@@ -44,7 +44,7 @@ Yabane の Team.tsx からセル表示式と setWeek を抜き出し、changeWee
 
 CI は4セルの契約、初期データの順序、生成される期待値を検査する。動的な行列からイベント引数を供給し、更新先の一意性まで証明する機能は含まれない。可変長の表を別の業務例で検討するまで、新しい構文の採用は保留する。
 
-### [G01](https://github.com/itwillrain/screen-spec/issues/9)　補正と拒否は別の観測結果
+### [G01](https://github.com/afterrainworks/screen-spec/issues/9)　補正と拒否は別の観測結果
 
 **補正は記述規約で補足。** 週別入力の変更関数と、0〜100の整数を要求する [保存用モデル](https://github.com/itwillrain/yabane/blob/efb60b36dba213bed190936188129f7486b28543/src/features/wbs/model.ts) を比較した。保存列は補正を通さず元の数値を直接与えた場合のスキーマ上の判定。
 
@@ -58,7 +58,7 @@ CI は4セルの契約、初期データの順序、生成される期待値を�
 
 拒否する項目には min / max を使える。補正する項目に同じ制約を付けると範囲外エラーが生成されるため、変更後の具体例を使う。汎用的な補正演算の追加は保留する。
 
-### [G04](https://github.com/itwillrain/screen-spec/issues/10)　元の計画を変更しない
+### [G04](https://github.com/afterrainworks/screen-spec/issues/10)　元の計画を変更しない
 
 **前後の比較はシナリオで補足。** 標準80、別週30を前提に、各行を独立して観測する。最後の列は親の apply に渡すデータを表す。
 
@@ -69,7 +69,7 @@ CI は4セルの契約、初期データの順序、生成される期待値を�
 
 いずれも別週30は維持する。[画面テスト](https://github.com/itwillrain/yabane/blob/efb60b36dba213bed190936188129f7486b28543/src/features/assignment/Team.test.tsx) と変更関数を根拠にする。状態名だけで不変性を保証できないため、M7 では操作前の入力と期待値を別に用意する。
 
-### [G05](https://github.com/itwillrain/screen-spec/issues/11)　失敗した時点で観測を分ける
+### [G05](https://github.com/afterrainworks/screen-spec/issues/11)　失敗した時点で観測を分ける
 
 | 境界 | 再現条件 | 観測する結果 | 記述方法 |
 | --- | --- | --- | --- |

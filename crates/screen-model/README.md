@@ -2,7 +2,7 @@
 
 ## M20　週別アサインで試す繰り返し項目
 
-[Issue #59](https://github.com/itwillrain/screen-spec/issues/59) の未公開Rustライブラリ。[比較用DSL](../../examples/yabane/weekly.screen)を読み、[Yabaneの判定表](../../examples/yabane/README.md)を独立したテストで照合する。既存のYAMLとCLIはそのまま利用できる。この試作の文法は公開仕様として未確定。
+[Issue #59](https://github.com/afterrainworks/screen-spec/issues/59) の未公開Rustライブラリ。[比較用DSL](../../examples/yabane/weekly.screen)を読み、[Yabaneの判定表](../../examples/yabane/README.md)を独立したテストで照合する。既存のYAMLとCLIはそのまま利用できる。この試作の文法は公開仕様として未確定。
 
 ## 値の扱い
 
