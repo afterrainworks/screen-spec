@@ -559,7 +559,7 @@ function App() {
                       {x.d.title || "名称未入力"}
                     </button>
                     <span className="owner">
-                      <i className={"person p" + names.indexOf(x.d.owner)}>{x.d.owner[0] || "–"}</i>
+                      <i className="person p0">{x.d.owner[0] || "–"}</i>
                       {x.d.owner || "未割当"}
                     </span>
                     <span className="version">

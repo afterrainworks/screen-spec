@@ -47,3 +47,10 @@ test(
     );
   },
 );
+test("ledger has no dependency on names from the sample dataset", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.doesNotMatch(
+    readFileSync(new URL("./main.tsx", import.meta.url), "utf8"),
+    /\bnames\.indexOf\(|\bseed\.map\(/,
+  );
+});
