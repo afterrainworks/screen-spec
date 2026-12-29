@@ -11,7 +11,7 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
   const [page, P] = useState(Math.max(0, find(selected))),
     [mode, M] = useState(false),
     [field, F] = useState(selected || d.fields[0]?.[0] || ""),
-    [pic, A] = useState(null),
+    [loaded, A] = useState(null),
     [error, E] = useState(""),
     [busy, B] = useState(false),
     [drag, R] = useState(null);
@@ -22,14 +22,15 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
     labels = Object.fromEntries(d.fields),
     mapped = Object.assign({}, ...pages.map((x) => x.boxes)),
     todo = d.fields.filter(([id, name]) => !mapped[id] || d.names?.[id] !== name);
+  const key = p?.key;
+  const pic = loaded?.key === key ? loaded : null;
   const editing = edit && mode;
   useEffect(() => {
     let active = true;
-    A(null);
-    if (p)
-      source(p.key)
+    if (key)
+      source(key)
         .then((url) => {
-          if (active) A({ key: p.key, url });
+          if (active) A({ key, url });
         })
         .catch(() => {
           if (active) E("保存した画像が見つかりません");
@@ -37,7 +38,7 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
     return () => {
       active = false;
     };
-  }, [p?.key]);
+  }, [key]);
   useEffect(() => {
     if (pic && selected && !mode) {
       const b = document.getElementById("spot-" + selected);
@@ -91,9 +92,7 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
       }
       M(true);
     } catch {
-      E(
-        "画像を保存できません。PNG・JPEG・WebP（16MB・2400万画素まで）と端末の空き容量を確認してください。",
-      );
+      E("画像を保存できません。PNG・JPEG・WebP（16MB・2400万画素まで）と端末の空き容量を確認してください。");
     } finally {
       B(false);
     }
@@ -183,13 +182,7 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
         )}
       </div>
       {edit && (
-        <input
-          hidden
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          ref={input}
-          onChange={upload}
-        />
+        <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref={input} onChange={upload} />
       )}
       {error && <p role="alert">{error}</p>}
       {p && selected && find(selected) < 0 && <p>{selected} の枠は未設定です。</p>}
@@ -258,9 +251,7 @@ export default function Picture({ doc: d, selected, edit, patch, onPick, rev }) 
             <p className="warning">
               差替後の全枠を確認してください。
               {editing && pic?.key === p.key && (
-                <button onClick={() => replace({ check: false })}>
-                  この画像の枠を確認済みにする
-                </button>
+                <button onClick={() => replace({ check: false })}>この画像の枠を確認済みにする</button>
               )}
             </p>
           )}

@@ -13,19 +13,13 @@ export async function unpack(raw, d) {
   valid(digest === actual, "画像・座標データの整合性エラー。再度書き出してください");
   const doc = JSON.parse(payload);
   valid(doc.format === "screen-spec/1" && doc.screen === d.id, "対象画面ID・形式が一致しません");
-  valid(
-    Array.isArray(doc.pages) && doc.pages.length > 0 && doc.pages.length <= 64,
-    "画像は1〜64枚です",
-  );
+  valid(Array.isArray(doc.pages) && doc.pages.length > 0 && doc.pages.length <= 64, "画像は1〜64枚です");
   const nodes = new Set(),
     frames = new Set();
   let total = 0;
   for (const p of doc.pages) {
     valid(
-      typeof p.frame === "string" &&
-        !frames.has(p.frame) &&
-        Array.isArray(p.items) &&
-        p.items.length > 0,
+      typeof p.frame === "string" && !frames.has(p.frame) && Array.isArray(p.items) && p.items.length > 0,
       "画像重複または項目なし",
     );
     frames.add(p.frame);
@@ -34,10 +28,7 @@ export async function unpack(raw, d) {
         typeof p.source === "string" && p.source.length > 0 && p.source.length <= 200,
         "ファイル識別情報が不正です",
       );
-    valid(
-      typeof p.png === "string" && /^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(p.png),
-      "PNG形式が不正です",
-    );
+    valid(typeof p.png === "string" && /^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(p.png), "PNG形式が不正です");
     const bin = atob(p.png.slice(0, 32)),
       v = new DataView(Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer);
     const w = v.getUint32(16),
@@ -76,10 +67,7 @@ export async function unpack(raw, d) {
           /^(F\d{3,})?$/.test(a.id),
         "項目名またはIDが不正です",
       );
-      valid(
-        Array.isArray(a.rect) && a.rect.length === 4 && a.rect.every(Number.isFinite),
-        "座標が不正です",
-      );
+      valid(Array.isArray(a.rect) && a.rect.length === 4 && a.rect.every(Number.isFinite), "座標が不正です");
       const [x, y, r, b] = a.rect;
       valid(
         x >= 0 && y >= 0 && r >= 8 && b >= 8 && x + r <= p.w + 0.001 && y + b <= p.h + 0.001,
@@ -87,12 +75,7 @@ export async function unpack(raw, d) {
       );
       const left = Math.round((x * w) / p.w),
         top = Math.round((y * h) / p.h);
-      a.rect = [
-        left,
-        top,
-        Math.round(((x + r) * w) / p.w) - left,
-        Math.round(((y + b) * h) / p.h) - top,
-      ];
+      a.rect = [left, top, Math.round(((x + r) * w) / p.w) - left, Math.round(((y + b) * h) / p.h) - top];
       valid(!rects.has(a.rect.join()), "同じ位置に複数の枠があります");
       rects.add(a.rect.join());
     }
@@ -103,9 +86,7 @@ export async function unpack(raw, d) {
 }
 export function match(pages, d) {
   const labels = new Map(d.fields.map(([id, n]) => [id, norm(n)])),
-    rows = pages.flatMap((p, i) =>
-      p.items.map((a) => ({ ...a, index: i, chosen: "", name: norm(a.name) })),
-    );
+    rows = pages.flatMap((p, i) => p.items.map((a) => ({ ...a, index: i, chosen: "", name: norm(a.name) })));
   const freq = (list) => {
     const m = new Map();
     for (const x of list) m.set(x, (m.get(x) || 0) + 1);
@@ -124,8 +105,7 @@ export function match(pages, d) {
     } else {
       const id = unique.get(a.name);
       if (!id) a.reason = "名称不一致";
-      else if (names.get(a.name) !== 1 || defs.get(a.name) !== 1 || ids.has(id))
-        a.reason = "同名・競合";
+      else if (names.get(a.name) !== 1 || defs.get(a.name) !== 1 || ids.has(id)) a.reason = "同名・競合";
       else a.chosen = id;
     }
   }
@@ -215,10 +195,7 @@ export function choices(rows, d, current) {
     const part = d.fields.slice(i, i + members.length);
     if (part.some(([id, name]) => occupied.has(id) || !names.has(norm(name)))) continue;
     const dict = new Map(part.map(([id, name]) => [norm(name), id]));
-    if (
-      dict.size !== members.length ||
-      members.some((x) => x.chosen && x.chosen !== dict.get(x.name))
-    )
+    if (dict.size !== members.length || members.some((x) => x.chosen && x.chosen !== dict.get(x.name)))
       continue;
     out.push({ first: part[0][0], last: part.at(-1)[0], dict, count: part.length });
     i += members.length - 1;
@@ -228,14 +205,10 @@ export function choices(rows, d, current) {
 export function acceptGroup(rows, d, current, first) {
   const option = choices(rows, d, current).find((x) => x.first === first);
   if (!option) throw Error("組の範囲を再確認してください");
-  return rows.map((r) =>
-    r.group === current.group ? { ...r, chosen: option.dict.get(r.name) } : r,
-  );
+  return rows.map((r) => (r.group === current.group ? { ...r, chosen: option.dict.get(r.name) } : r));
 }
 export function refsOf(rows, i) {
   return Object.fromEntries(
-    rows
-      .filter((a) => a.index === i && a.group)
-      .map((a) => [a.chosen, { group: a.group, name: a.name }]),
+    rows.filter((a) => a.index === i && a.group).map((a) => [a.chosen, { group: a.group, name: a.name }]),
   );
 }

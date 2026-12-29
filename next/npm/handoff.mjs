@@ -77,9 +77,7 @@ export function handoff(d, version, src = []) {
                 '">' +
                 id +
                 "</a></td>" +
-                cells
-                  .map((x) => "<td>" + esc(x === "DISPLAY_ONLY" ? "送信禁止" : x) + "</td>")
-                  .join("") +
+                cells.map((x) => "<td>" + esc(x === "DISPLAY_ONLY" ? "送信禁止" : x) + "</td>").join("") +
                 "</tr>",
             )
             .join("") +
@@ -116,13 +114,7 @@ export function handoff(d, version, src = []) {
         '<div class="design"><div class="brand">Store Desk　 /　管理画面</div><div class="page"><strong>' +
         esc(d.title) +
         '</strong><div class="form"><b>' +
-        (list
-          ? "検索結果"
-          : d.t === 0
-            ? "検索条件"
-            : d.id === "S005" && !i
-              ? "基本情報・住所"
-              : "登録内容") +
+        (list ? "検索結果" : d.t === 0 ? "検索条件" : d.id === "S005" && !i ? "基本情報・住所" : "登録内容") +
         '</b><div class="' +
         (list ? "list" : "grid") +
         '">' +
@@ -144,8 +136,7 @@ export function handoff(d, version, src = []) {
               esc(
                 d.t === 0
                   ? "—"
-                  : (sample[label] ??
-                      (label.endsWith("ID") ? "ID-0128" : label === "状態" ? "有効" : "—")),
+                  : (sample[label] ?? (label.endsWith("ID") ? "ID-0128" : label === "状態" ? "有効" : "—")),
               ) +
               "</div></a>",
           )
@@ -162,9 +153,7 @@ export function handoff(d, version, src = []) {
               '"><td>' +
               tag("spot", id) +
               "</td>" +
-              cells
-                .map((v) => "<td>" + esc(v === "DISPLAY_ONLY" ? "送信禁止" : v) + "</td>")
-                .join("") +
+              cells.map((v) => "<td>" + esc(v === "DISPLAY_ONLY" ? "送信禁止" : v) + "</td>").join("") +
               "</tr>",
           )
           .join("") +

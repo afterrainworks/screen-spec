@@ -2,8 +2,7 @@
 async function capture(frame) {
   const b = frame.absoluteBoundingBox,
     items = [];
-  if (!b || frame.rotation || frame.visible === false)
-    throw Error("回転・非表示のフレームは対象外です");
+  if (!b || frame.rotation || frame.visible === false) throw Error("回転・非表示のフレームは対象外です");
   function visit(n, parents) {
     if (n.visible === false || n.opacity === 0) return;
     if (n.type === "TEXT" && n.absoluteBoundingBox && n.characters.trim()) {

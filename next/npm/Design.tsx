@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  UserRound,
-  Monitor,
-  ShoppingBag,
-  Search,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ShoppingBag } from "lucide-react";
 import { sample } from "./example.mjs";
 export default function Design({ doc, selected, onPick }) {
   const count = doc.fields.length,
@@ -55,8 +47,7 @@ export default function Design({ doc, selected, onPick }) {
                   {rows.map(([id, name, , rule]) => {
                     const value = search
                       ? ""
-                      : (sample[name] ??
-                        (name.endsWith("ID") ? "ID-0128" : name === "状態" ? "有効" : ""));
+                      : (sample[name] ?? (name.endsWith("ID") ? "ID-0128" : name === "状態" ? "有効" : ""));
                     return (
                       <button
                         key={id}
@@ -73,8 +64,7 @@ export default function Design({ doc, selected, onPick }) {
                         </span>
                         <span
                           className={
-                            "mockVal " +
-                            (rule === "参照専用" || list || [2, 5].includes(doc.t) ? "flat" : "")
+                            "mockVal " + (rule === "参照専用" || list || [2, 5].includes(doc.t) ? "flat" : "")
                           }
                         >
                           {value || "—"}
@@ -88,11 +78,7 @@ export default function Design({ doc, selected, onPick }) {
               <div className="footMock" aria-hidden="true">
                 <span>戻る</span>
                 <strong>
-                  {
-                    ["検索", "詳細を見る", "一覧に戻る", "登録する", "変更を保存", "確定する"][
-                      doc.t
-                    ]
-                  }
+                  {["検索", "詳細を見る", "一覧に戻る", "登録する", "変更を保存", "確定する"][doc.t]}
                 </strong>
               </div>
             </div>
@@ -103,11 +89,7 @@ export default function Design({ doc, selected, onPick }) {
             </small>
             {count > size && (
               <>
-                <button
-                  aria-label="前の配置"
-                  disabled={page === 0}
-                  onClick={() => setPage(page - 1)}
-                >
+                <button aria-label="前の配置" disabled={page === 0} onClick={() => setPage(page - 1)}>
                   <ChevronLeft />
                 </button>
                 <button
@@ -120,9 +102,7 @@ export default function Design({ doc, selected, onPick }) {
               </>
             )}
           </div>
-          <small className="caption">
-            項目を選ぶと定義に移動します。配置は項目表から作成した例です。
-          </small>
+          <small className="caption">項目を選ぶと定義に移動します。配置は項目表から作成した例です。</small>
         </>
       )}
     </>

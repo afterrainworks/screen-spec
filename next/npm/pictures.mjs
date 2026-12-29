@@ -20,8 +20,7 @@ export function pending(d) {
     }
   }
   const missing = d.fields.filter(([id, name]) => !seen.has(id) || d.names?.[id] !== name);
-  if (missing.length)
-    out.push("未対応・名称変更 " + missing.length + "件（" + missing[0][0] + " ほか）");
+  if (missing.length) out.push("未対応・名称変更 " + missing.length + "件（" + missing[0][0] + " ほか）");
   if (!d.pages?.length) out.push("画面デザイン画像を登録");
   return [...new Set(out)];
 }

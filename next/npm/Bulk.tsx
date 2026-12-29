@@ -12,8 +12,9 @@ export default function Bulk({ doc: d, apply, close }) {
     [only, Q] = useState(true),
     [agree, C] = useState(false);
   useEffect(() => {
-    ref.current.showModal();
-    return () => ref.current?.close();
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
   }, []);
   async function load(f) {
     if (!f) return;
@@ -27,8 +28,7 @@ export default function Bulk({ doc: d, apply, close }) {
         const img = new Image();
         img.src = "data:image/png;base64," + p.png;
         await img.decode();
-        if (img.naturalWidth !== p.w || img.naturalHeight !== p.h)
-          throw Error("画像サイズが一致しません");
+        if (img.naturalWidth !== p.w || img.naturalHeight !== p.h) throw Error("画像サイズが一致しません");
       }
       const rows = reconcile(pages, d);
       set({ pages, rows, demo: f === "demo" });
@@ -51,7 +51,6 @@ export default function Bulk({ doc: d, apply, close }) {
     a = list[pos],
     p = bundle?.pages[a?.index],
     original = rows.filter((x) => !x.reason),
-    byId = original.filter((x) => x.id).length,
     reused = rows.filter((x) => x.reused).length,
     ranges = choices(rows, d, a);
   const [copied, copy] = useState(false);
@@ -76,11 +75,8 @@ export default function Bulk({ doc: d, apply, close }) {
     const box = viewport.current;
     if (!box || !a) return;
     box.scrollLeft = ((a.rect[0] + a.rect[2] / 2) * box.scrollWidth) / p.w - box.clientWidth / 2;
-    box.scrollTop = Math.max(
-      0,
-      ((a.rect[1] + a.rect[3] / 2) * box.scrollWidth) / p.w - box.clientHeight / 2,
-    );
-  }, [a?.node, p?.w]);
+    box.scrollTop = Math.max(0, ((a.rect[1] + a.rect[3] / 2) * box.scrollWidth) / p.w - box.clientHeight / 2);
+  }, [a, p?.w]);
   function assign(id) {
     C(false);
     const next = rows.map((r) => (r === a ? { ...r, chosen: id } : r));
@@ -107,13 +103,9 @@ export default function Bulk({ doc: d, apply, close }) {
           key,
           w: page.w,
           refs: refsOf(rows, i),
-          nodes: Object.fromEntries(
-            rows.filter((x) => x.index === i).map((x) => [x.chosen, x.node]),
-          ),
+          nodes: Object.fromEntries(rows.filter((x) => x.index === i).map((x) => [x.chosen, x.node])),
           h: page.h,
-          boxes: Object.fromEntries(
-            rows.filter((x) => x.index === i).map((x) => [x.chosen, x.rect]),
-          ),
+          boxes: Object.fromEntries(rows.filter((x) => x.index === i).map((x) => [x.chosen, x.rect])),
         });
       }
       if (!apply({ pages, names: Object.fromEntries(d.fields.map(([id, name]) => [id, name])) }))
@@ -145,9 +137,7 @@ export default function Bulk({ doc: d, apply, close }) {
           <p>
             {d.id}　{d.title}　·　{d.fields.length} 項目
           </p>
-          <p>
-            項目名をコピーし、Figma用プラグインに貼り付けて書き出します。レイヤー名の変更は不要です。
-          </p>
+          <p>項目名をコピーし、Figma用プラグインに貼り付けて書き出します。レイヤー名の変更は不要です。</p>
           <button disabled={!!busy || !d.fields.length} onClick={copyNames}>
             {copied ? "項目名をコピーしました" : "項目名をコピー"}
           </button>
@@ -181,8 +171,7 @@ export default function Bulk({ doc: d, apply, close }) {
         <>
           <p>
             {bundle.demo ? "検証用データ　·　" : ""}
-            {d.id}　{bundle.pages.length}画像　／　前回対応 {reused}　候補{" "}
-            {original.length - reused}
+            {d.id}　{bundle.pages.length}画像　／　前回対応 {reused}　候補 {original.length - reused}
           </p>
           <div className="bulkStats" aria-live="polite">
             確認待ち {state.unresolved.length} 件　·　項目の未対応 {state.missing.length} 件
@@ -290,11 +279,7 @@ export default function Bulk({ doc: d, apply, close }) {
             <button disabled={!!busy} onClick={close}>
               キャンセル
             </button>
-            <button
-              disabled={!state.ready || !agree || !!busy}
-              className="primary"
-              onClick={commit}
-            >
+            <button disabled={!state.ready || !agree || !!busy} className="primary" onClick={commit}>
               作業版に反映
             </button>
           </div>

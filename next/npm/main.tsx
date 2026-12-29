@@ -5,34 +5,21 @@ import { createRoot } from "react-dom/client";
 import {
   Layers,
   CheckCircle2,
-  FilePenLine,
   CircleDashed,
   RotateCcw,
   Search,
   Plus,
-  ChevronRight,
   ChevronLeft,
   ChevronDown,
-  SlidersHorizontal,
   Check,
   Clock3,
   FileText,
-  UserRound,
-  ShoppingCart,
-  Package,
-  Truck,
-  CreditCard,
   ListFilter,
-  ReceiptText,
-  Settings2,
   Download,
   LockKeyhole,
   CloudOff,
-  Monitor,
-  BookOpen,
   SquarePen,
   X,
-  CornerDownLeft,
   ShieldCheck,
   ExternalLink,
 } from "lucide-react";
@@ -125,13 +112,10 @@ function Input({ name, value, onChange, disabled = false, large = false }) {
 function Fields({ d, edit, patch, input, selected, showDesign }) {
   const [q, Q] = useState(""),
     [error, E] = useState("");
-  const rows = d.fields.filter((row) =>
-    row.join(" ").toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const rows = d.fields.filter((row) => row.join(" ").toLowerCase().includes(q.trim().toLowerCase()));
   useEffect(() => {
     if (selected) {
-      const el =
-        document.getElementById(selected + "-1") || document.getElementById("loc-" + selected);
+      const el = document.getElementById(selected + "-1") || document.getElementById("loc-" + selected);
       el?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
@@ -184,9 +168,7 @@ function Fields({ d, edit, patch, input, selected, showDesign }) {
     if (!confirm(block.length + "行に貼り付けますか？")) return;
     E("");
     patch({
-      fields: d.fields.map((r, i) =>
-        block[i - start] ? r.map((x, k) => block[i - start][k - j] ?? x) : r,
-      ),
+      fields: d.fields.map((r, i) => (block[i - start] ? r.map((x, k) => block[i - start][k - j] ?? x) : r)),
     });
   }
   return (
@@ -195,8 +177,7 @@ function Fields({ d, edit, patch, input, selected, showDesign }) {
         <SearchBox
           {...{ q, set: Q, input }}
           enter={() => {
-            if (rows.length)
-              document.getElementById(edit ? rows[0][0] + "-1" : "loc-" + rows[0][0])?.focus();
+            if (rows.length) document.getElementById(edit ? rows[0][0] + "-1" : "loc-" + rows[0][0])?.focus();
           }}
           hint="項目名・ID・取得元で検索"
         />
@@ -304,10 +285,7 @@ function App() {
     .filter(
       (x) =>
         (filter === "すべての状態" || statuses[x.st] === filter) &&
-        [x.id, x.d.title, x.d.owner, statuses[x.st]]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()),
+        [x.id, x.d.title, x.d.owner, statuses[x.st]].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
     );
   useEffect(() => {
     function hot(e) {
@@ -368,9 +346,7 @@ function App() {
       cache[row.id] = next;
       localStorage.setItem(refKey, JSON.stringify(cache));
       D((old) =>
-        old.some((x) => x.id === row.id)
-          ? old.map((x) => (x.id === row.id ? next : x))
-          : [...old, next],
+        old.some((x) => x.id === row.id) ? old.map((x) => (x.id === row.id ? next : x)) : [...old, next],
       );
       return true;
     } catch {
@@ -432,13 +408,7 @@ function App() {
     }
   }
   const form = (k, label, area = false) => (
-    <Input
-      name={label}
-      value={d[k]}
-      disabled={!edit}
-      large={area}
-      onChange={(v) => patch({ [k]: v })}
-    />
+    <Input name={label} value={d[k]} disabled={!edit} large={area} onChange={(v) => patch({ [k]: v })} />
   );
   async function download() {
     let src;
@@ -464,9 +434,7 @@ function App() {
         ...(!d.purpose.trim() || !d.permission.trim() || !d.owner.trim()
           ? ["概要の目的・権限・担当を入力"]
           : []),
-        ...(!d.fields.length || d.fields.some((f) => f.some((x) => !x.trim()))
-          ? ["項目の未入力を解消"]
-          : []),
+        ...(!d.fields.length || d.fields.some((f) => f.some((x) => !x.trim())) ? ["項目の未入力を解消"] : []),
         ...(["event", "when", "success", "fail", "test", "to"].some((k) => !d[k].trim())
           ? ["イベントの各条件を入力"]
           : []),
@@ -631,15 +599,11 @@ function App() {
                 </button>
               ) : r.st === 3 ? (
                 <>
-                  <button onClick={() => open(r, r.approved.length)}>
-                    承認版 v{r.approved.length}
-                  </button>
+                  <button onClick={() => open(r, r.approved.length)}>承認版 v{r.approved.length}</button>
                   <button onClick={revise}>改訂を開始</button>
                 </>
               ) : r.approved.length > 0 ? (
-                <button onClick={() => open(r, r.approved.length)}>
-                  承認版 v{r.approved.length}
-                </button>
+                <button onClick={() => open(r, r.approved.length)}>承認版 v{r.approved.length}</button>
               ) : null}
             </div>
             {version > 0 && (
@@ -831,9 +795,7 @@ function App() {
                             review: changes,
                             approvedAt: new Date().toISOString(),
                           });
-                          if (
-                            save({ ...r, st: 3, d: snapshot, approved: [...r.approved, snapshot] })
-                          ) {
+                          if (save({ ...r, st: 3, d: snapshot, approved: [...r.approved, snapshot] })) {
                             C("");
                             N("承認版を固定しました");
                           }

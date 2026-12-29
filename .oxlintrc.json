@@ -12,6 +12,7 @@
     "apps/viewer/test-results/**"
   ],
   "overrides": [
+    { "files": ["next/npm/plugin/plugin.js"], "globals": { "figma": "readonly", "__html__": "readonly" } },
     { "files": ["**/*.{js,cjs,mjs}"], "rules": { "no-undef": "error" } }
   ],
   "rules": {
