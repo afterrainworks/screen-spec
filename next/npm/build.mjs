@@ -1,11 +1,13 @@
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
+import { createConfigItem } from "@babel/core";
+import compiler from "babel-plugin-react-compiler";
 import fs from "node:fs";
 const [bundle] = await build({
   configFile: false,
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
-  plugins: [react(), babel({ plugins: ["babel-plugin-react-compiler"] })],
+  plugins: [react(), babel({ plugins: [createConfigItem(compiler, { type: "plugin" })] })],
   build: {
     write: false,
     lib: { cssFileName: "app", entry: "main.tsx", formats: ["iife"], name: "Design" },
