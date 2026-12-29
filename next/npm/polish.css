@@ -1,0 +1,466 @@
+.mobileLabel {
+  display: none;
+}
+.ledger {
+  overflow: visible;
+}
+.ledger .labels {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-radius: 12px 12px 0 0;
+}
+.item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(272px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.design,
+.info {
+  padding: 20px;
+}
+.info .grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.info textarea {
+  min-height: 120px;
+}
+.designhead,
+.paging,
+.miniHead,
+.miniBrand,
+.mockLabel,
+.mockVal,
+.footMock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.designhead {
+  margin-bottom: 16px;
+}
+.designhead h2,
+.info h2 {
+  font-size: 17px;
+}
+.designhead h2 {
+  margin: 0;
+}
+.designhead small {
+  margin-left: auto;
+  font-size: 13px;
+}
+.designhead svg {
+  color: #bcabf8;
+}
+.canvas {
+  background: #f3f6fa;
+  color: #1e3045;
+  border-radius: 9px;
+  overflow: hidden;
+  color-scheme: light;
+}
+.miniHead {
+  background: #203a55;
+  color: #c5d7e9;
+  padding: 10px 20px;
+  gap: 16px;
+  font-size: 13px;
+}
+.miniBrand {
+  color: white;
+  font-size: 15px;
+  font-weight: 670;
+  letter-spacing: -0.3px;
+}
+.miniHead b {
+  margin-left: auto;
+  border-radius: 50%;
+  background: #e1efff;
+  color: #335679;
+  font-size: 12px;
+  width: 24px;
+  height: 24px;
+  text-align: center;
+  line-height: 24px;
+}
+.mockBody {
+  padding: 16px 20px;
+}
+.miniTitle {
+  font-size: 19px;
+  font-weight: 670;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.panel {
+  background: white;
+  border: 1px solid #dee4ed;
+  border-radius: 8px;
+  padding: 14px;
+}
+.miniGroup {
+  font-size: 14px;
+  font-weight: 600;
+  border-left: 3px solid #3373ae;
+  padding-left: 8px;
+  margin: 2px 6px 10px;
+}
+.mockGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
+}
+button.spot {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 6px;
+  color: #294258;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.mockLabel {
+  margin-bottom: 4px;
+}
+.mockLabel em {
+  font-size: 12px;
+  font-style: normal;
+  color: #b73948;
+}
+.mockLabel code {
+  margin-left: auto;
+  background: #eee9fc;
+  color: #6337a0;
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 2px 5px;
+  flex: none;
+}
+.mockVal {
+  font-weight: 400;
+  justify-content: space-between;
+  min-height: 34px;
+  border: 1px solid #ccd7e0;
+  border-radius: 5px;
+  padding: 4px 9px;
+  color: #203b57;
+}
+.mockVal.flat {
+  background: #f0f3f8;
+  border-color: transparent;
+}
+button.spot:is(:hover, :focus-visible, .picked) {
+  border-color: #7e4ed3;
+  background: #f5f0ff;
+  outline: none;
+}
+.spot:is(:hover, :focus-visible, .picked) code {
+  background: #7044ba;
+  color: white;
+}
+.mockList .spot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+}
+.footMock {
+  justify-content: flex-end;
+  font-size: 13px;
+  margin-top: 14px;
+  gap: 20px;
+  color: #375273;
+}
+.footMock strong {
+  font-weight: 500;
+  background: #235b9b;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 6px;
+}
+.paging {
+  margin: 12px 0 0;
+  gap: 6px;
+}
+.paging small {
+  margin-right: auto;
+}
+.paging button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0;
+}
+.caption {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.fields .loc {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font:
+    14px ui-monospace,
+    monospace;
+  color: #c3afff;
+  min-height: 32px;
+  min-width: 50px;
+}
+.loc:hover {
+  text-decoration: underline;
+}
+.fields tr:is(:focus-within, .marked, :hover) td {
+  background: #2b2739;
+}
+.fields td:first-child,
+.fields th:first-child {
+  position: sticky;
+  left: 0;
+  background: #222229;
+  padding: 0 8px;
+  text-align: center;
+  border-right: 1px solid #38363e;
+  width: 70px;
+  z-index: 1;
+}
+.fields th:first-child {
+  z-index: 3;
+}
+.scroll {
+  scroll-padding-left: 72px;
+}
+@media (min-width: 761px) {
+  header .shell {
+    height: 56px;
+  }
+  .heading {
+    margin: 28px 0 20px;
+  }
+  .detail {
+    margin: 4px 0 12px;
+  }
+  .detail h1 {
+    font-size: 23px;
+  }
+  .back {
+    margin-top: 8px;
+  }
+  .tools {
+    margin-bottom: 16px;
+  }
+  .row {
+    min-height: 52px;
+  }
+  .row.labels {
+    min-height: 38px;
+  }
+  .fields input {
+    height: 38px;
+  }
+  .fields td {
+    padding: 6px 12px;
+  }
+  .fields th {
+    padding: 8px 12px;
+  }
+  .hint {
+    font-size: 13px;
+    margin: 0 0 10px;
+  }
+  nav {
+    margin-bottom: 16px;
+  }
+  nav button {
+    min-height: 42px;
+  }
+  .stamp {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 940px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .mobileLabel {
+    display: inline;
+  }
+  .version {
+    font-family: inherit;
+  }
+  .row.item {
+    padding: 6px 12px;
+    gap: 0 8px;
+    min-height: 76px;
+  }
+  .approved {
+    gap: 5px;
+  }
+  .title {
+    line-height: 1.35;
+  }
+  .heading {
+    margin: 18px 0 14px;
+  }
+  .detail {
+    margin: 4px 0 12px;
+  }
+  .detail h1 {
+    font-size: 19px;
+  }
+  .back {
+    margin: 0;
+  }
+  .design,
+  .info {
+    padding: 12px;
+  }
+  .miniHead {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .mockBody {
+    padding: 12px;
+  }
+  .panel {
+    padding: 6px;
+  }
+  .mockGrid {
+    gap: 2px;
+  }
+  .miniTitle {
+    font-size: 17px;
+  }
+  .designhead {
+    margin: 0 0 12px;
+  }
+  .paging button {
+    width: 44px;
+    height: 44px;
+  }
+  .fields .loc {
+    min-height: 44px;
+  }
+  .hint {
+    display: none;
+  }
+  .fields {
+    min-width: 785px;
+  }
+  .fields th:nth-child(2) {
+    width: 166px;
+  }
+
+  .mobile {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 530px) {
+  .mockGrid,
+  .mockList .spot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mockList .spot {
+    display: block;
+  }
+  .overview {
+    gap: 12px;
+  }
+  .item .owner {
+    font-size: 12px;
+    padding-left: 40px;
+  }
+  .version,
+  .item .status {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .paging button,
+  .fields .loc {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .fields input {
+    height: 44px;
+  }
+}
+
+:root {
+  --space-edge: 24px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+body {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+header {
+  padding-top: var(--safe-top);
+}
+main.shell {
+  padding-bottom: calc(40px + var(--safe-bottom));
+}
+main.shell footer {
+  padding: var(--space-edge) 0 0;
+}
+main.shell:has(> .scroll) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 57px - var(--safe-top));
+  min-height: 0;
+  padding-bottom: calc(var(--space-edge) + var(--safe-bottom));
+}
+main.shell:has(> .scroll) > .back {
+  align-self: flex-start;
+}
+main.shell:has(> .scroll) > :not(.scroll) {
+  flex-shrink: 0;
+}
+main.shell:has(> .scroll) footer {
+  display: none;
+}
+main.shell > .scroll {
+  max-height: none;
+  min-height: 144px;
+  scroll-padding-bottom: 8px;
+}
+main.shell > .scroll::after {
+  display: block;
+  content: "";
+  height: 8px;
+}
+section > .tools:last-child,
+section > p:last-child {
+  margin-bottom: 0;
+}
+[role="status"] {
+  bottom: calc(var(--space-edge) + var(--safe-bottom));
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .design,
+  .info {
+    padding: 16px;
+  }
+  .overview {
+    gap: 16px;
+  }
+  main.shell {
+    padding-bottom: calc(32px + var(--safe-bottom));
+  }
+}
+@media(max-height:600px){
+ main.shell:has(> .scroll){height:auto}
+ main.shell > .scroll{max-height:max(180px,55dvh)}
+}
