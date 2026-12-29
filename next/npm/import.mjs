@@ -84,7 +84,7 @@ export async function unpack(raw, d) {
   }
   return doc.pages;
 }
-export function match(pages, d) {
+function match(pages, d) {
   const labels = new Map(d.fields.map(([id, n]) => [id, norm(n)])),
     rows = pages.flatMap((p, i) => p.items.map((a) => ({ ...a, index: i, chosen: "", name: norm(a.name) })));
   const freq = (list) => {
