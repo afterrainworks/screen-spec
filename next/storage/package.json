@@ -1,0 +1,10 @@
+{
+  "name": "screen-spec-storage-drill",
+  "private": true,
+  "scripts": {
+    "test": "node --test editor-src/save-policy.node-test.mjs storage.node-test.mjs && node cloud/check.mjs && node cloud/recovery-check.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1"
+  }
+}
