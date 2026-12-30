@@ -3,3 +3,7 @@ minimumReleaseAge: 1440
 allowBuilds:
   sharp: false
   esbuild: false
+overrides:
+  "domutils@<4.1.0": 4.1.0
+  "css-what@<8.1.0": 8.1.0
+  "@astrojs/starlight>@astrojs/mdx": 8.1.1
