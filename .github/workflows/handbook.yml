@@ -1,0 +1,42 @@
+name: Handbook
+on:
+  pull_request:
+    paths: ["handbook/**", ".github/workflows/handbook.yml", "next/npm/**"]
+  push:
+    branches: [main]
+    paths: ["handbook/**", ".github/workflows/handbook.yml", "next/npm/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: handbook
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: handbook/package.json
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm audit --audit-level high
+      - run: npm run build && pnpm test
+      - name: Check the documented installation
+        working-directory: next/npm
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm run build
+          npm test
+      - name: Test the rendered site
+        run: |
+          export CHROME_PATH="$(command -v google-chrome)"
+          npm run browser
+      - name: Verify external references
+        run: npm run links

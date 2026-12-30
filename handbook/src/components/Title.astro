@@ -1,0 +1,35 @@
+---
+const {entry,siteTitle}=Astro.locals.starlightRoute
+---
+{Astro.url.pathname === '/' && (
+  <div class="coast" aria-hidden="true" data-pagefind-ignore>
+    <img src="/coast.webp" alt="" width="1100" height="524" fetchpriority="high" />
+    <span>{siteTitle}</span>
+  </div>
+)}
+<div class="mast">
+  <div class="eyebrow"><a href="/">{siteTitle}</a> <span>利用ガイド</span><a href={`/plain/${Astro.url.pathname.split("/")[1] || "index"}.md`} download>Markdown</a></div>
+  <h1 id="_top">{entry.data.title}</h1>
+  <p>{entry.data.description}</p>
+</div>
+{Astro.url.pathname==='/'&&<section class="sample" aria-label="環境ごとの保存先">
+  <div class="controls"><button aria-pressed="true">ローカル版</button><button aria-pressed="false">クラウド版</button></div>
+  <div aria-live="polite">
+    <div class="answer">
+      <strong>このブラウザに保存</strong>
+      <ol><li>初回は<a href="/setup/">ソースから起動</a>します。</li><li>起動済みなら<a href="#注文確認を作成する">注文確認を作成</a>します。</li></ol>
+    </div>
+    <div class="answer" hidden>
+      <strong>本人限定の検証環境</strong>
+      <ol><li>案内された検証URLを許可済みアカウントで開きます。案内がない場合はローカル版を選びます。</li><li>架空の値で<a href="#クラウドで保存を確認する">保存を試します</a>。実案件の共同利用は検収中です。</li></ol>
+    </div>
+  </div>
+</section>}
+<script>
+document.querySelectorAll("pre").forEach(block => { block.tabIndex = 0 })
+const buttons = document.querySelectorAll('.controls button')
+buttons.forEach((button,index)=>button.addEventListener('click',()=>{
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+  document.querySelectorAll<HTMLElement>('.answer').forEach((panel,i)=>panel.hidden=i!==index)
+}))
+</script>

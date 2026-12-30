@@ -1,0 +1,307 @@
+:root {
+  --sl-font: "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  --sl-content-width: 44rem;
+  --sl-sidebar-width: 17.5rem;
+  --sl-color-accent-high: #a5caff;
+  --sl-color-accent-low: #152c50;
+  --sl-color-text-accent: var(--sl-color-accent-high);
+  --paper: var(--sl-color-accent-low);
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-bg-sidebar: var(--sl-color-bg);
+}
+:root[data-theme="dark"] {
+  --sl-color-bg: #0b182e;
+  --sl-color-white: #f4f8ff;
+  --sl-color-text: #d7e3f4;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-high: #113cbf;
+  --sl-color-accent-low: #edf4ff;
+  --sl-color-text: #223956;
+  --sl-color-white: #082654;
+  --sl-color-bg-nav: #fff;
+  --sl-color-bg-sidebar: #fff;
+}
+:root[data-theme="dark"] .brand img {
+  background: #d8eeff;
+  padding: 3px;
+  border-radius: 3px;
+}
+.coast {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 0;
+  padding-bottom: max(8.6rem, 34%);
+  container-type: inline-size;
+  background: #d9f1ff;
+  color: #082654;
+  overflow: hidden;
+}
+.coast img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% bottom;
+  z-index: -1;
+}
+.coast span {
+  position: absolute;
+  inset: 0;
+  display: block;
+  font:
+    700 clamp(2.1rem, 10cqw, 4.7rem)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  padding: 4% 5%;
+}
+.eyebrow a:first-child {
+  color: inherit;
+  text-decoration: none;
+  letter-spacing: -0.04em;
+}
+.eyebrow a:first-child:hover {
+  text-decoration: underline;
+}
+.coast + .mast {
+  padding-top: 0.4rem;
+}
+.sl-markdown-content h2 {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--sl-color-hairline-light);
+}
+.sl-markdown-content th {
+  background: var(--paper);
+}
+.sl-markdown-content td,
+.sl-markdown-content th {
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content :is(td, th):first-child {
+  padding-inline-start: 0.5rem;
+}
+.sidebar-content a[aria-current="page"] {
+  box-shadow: inset 3px 0 currentColor;
+}
+@media (max-width: 48rem) {
+  .coast span {
+    font-size: clamp(2rem, 10cqw, 3.7rem);
+  }
+}
+@media print {
+  .coast {
+    display: none;
+  }
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+  font:
+    700 1.45rem/1.2 Arial,
+    sans-serif;
+  letter-spacing: -0.05em;
+  color: var(--sl-color-white);
+  text-decoration: none;
+}
+.mast {
+  padding-top: 1.2rem;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--sl-color-text-accent);
+  font: 700 1.05rem/1.4 system-ui;
+  letter-spacing: -0.02em;
+}
+.eyebrow span {
+  border-inline-start: 1px solid currentColor;
+  padding-left: 1rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+}
+.mast h1 {
+  font-weight: 750;
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin-block: 1rem 0.85rem;
+  color: var(--sl-color-white);
+  text-wrap: balance;
+  line-break: strict;
+  word-break: auto-phrase;
+}
+.mast p,
+.sl-markdown-content {
+  font-size: 1.03rem;
+  line-height: 1.96;
+  letter-spacing: 0.015em;
+}
+.sl-markdown-content :is(h2, h3) {
+  letter-spacing: -0.035em;
+  line-height: 1.52;
+  text-wrap: pretty;
+}
+.sl-markdown-content h2 {
+  font-size: 1.4rem;
+}
+.sl-markdown-content li {
+  padding-inline-start: 0.35em;
+  margin-block: 0.5rem;
+}
+.sl-markdown-content :is(a, strong) {
+  text-underline-offset: 0.28rem;
+}
+.sl-markdown-content li::marker {
+  color: var(--sl-color-text-accent);
+}
+.sidebar-content a {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  padding: 0.55rem 0.7rem;
+}
+.sidebar-content a[aria-current="page"] {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+  font-weight: 650;
+}
+.sample {
+  margin-top: 1.5rem;
+  position: relative;
+  background: var(--paper);
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border-radius: 0.25rem;
+  color: var(--sl-color-white);
+  isolation: isolate;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.controls button {
+  border: 1px solid var(--sl-color-text-accent);
+  background: transparent;
+  color: var(--sl-color-text-accent);
+  border-radius: 0.35rem;
+  font: 600 0.925rem/1.4 var(--sl-font);
+  padding: 0.5rem 1rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.controls button[aria-pressed="true"] {
+  background: var(--sl-color-text-accent);
+  color: var(--sl-color-bg);
+}
+.answer {
+  margin-top: 1.2rem;
+}
+.answer strong {
+  display: inline-block;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+  letter-spacing: -0.04em;
+  line-height: 1.5;
+  margin-right: 0.7rem;
+}
+.answer span {
+  font-size: 1rem;
+  font-weight: bold;
+}
+.answer p {
+  margin-top: 0.4rem;
+  line-height: 1.85;
+}
+.rail {
+  height: 1.45rem;
+  margin-block: 1.15rem 0.75rem;
+  background: var(--sl-color-bg);
+  position: relative;
+}
+.rail::after {
+  content: "";
+  position: absolute;
+  left: 88.73%;
+  top: -0.45rem;
+  bottom: -0.45rem;
+  border-left: 2px dashed currentColor;
+  filter: drop-shadow(1px 0 var(--sl-color-bg));
+}
+.rail i {
+  display: block;
+  background: var(--sl-color-text-accent);
+  height: 100%;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%);
+}
+.axis,
+.sample small {
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.sample small {
+  display: block;
+  margin-top: 0.7rem;
+}
+@media (max-width: 34rem) {
+  .brand {
+    font-size: 1.13rem;
+  }
+  .mast {
+    padding-top: 0.3rem;
+  }
+  .controls button {
+    padding: 0.5rem 0.73rem;
+  }
+  .sl-markdown-content {
+    overflow-wrap: anywhere;
+  }
+}
+@media print {
+  .answer[hidden] {
+    display: block;
+  }
+  .sample {
+    break-inside: avoid;
+  }
+}
+.sl-markdown-content p,
+.mast p,
+.answer p {
+  text-wrap: pretty;
+}
+.controls button:active {
+  transform: translateY(1px);
+}
+
+.eyebrow a[download] {
+  font-size: 0.82rem;
+  margin-left: auto;
+  color: var(--sl-color-text);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+.sample ol {
+  padding-left: 1.45em;
+  line-height: 1.85;
+  margin-top: 0.5rem;
+}
+.sample a {
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 4px;
+  font-weight: 650;
+}
+@media (max-width: 370px) {
+  .eyebrow {
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .eyebrow span {
+    padding-left: 0.5rem;
+  }
+}
+.sample li + li {
+  margin-top: 0.7rem;
+}

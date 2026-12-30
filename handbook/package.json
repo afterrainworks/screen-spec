@@ -1,0 +1,22 @@
+{
+  "name": "@afterrainworks/screen-spec-handbook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build && node scripts/plain.mjs",
+    "test": "node --test checks/*.mjs",
+    "browser": "node scripts/browser.mjs",
+    "links": "node scripts/external.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "^7.2.10"
+  },
+  "devDependencies": {
+    "axe-core": "4.13.0",
+    "playwright-core": "1.65.0",
+    "pngjs": "7.0.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
