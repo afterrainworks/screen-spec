@@ -27,7 +27,7 @@ jobs:
           package_json_file: handbook/package.json
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --audit-level high
-      - run: pnpm build && pnpm test
+      - run: npm run build && pnpm test
       - name: Check the documented installation
         working-directory: next/npm
         run: |
@@ -37,6 +37,6 @@ jobs:
       - name: Test the rendered site
         run: |
           export CHROME_PATH="$(command -v google-chrome)"
-          pnpm browser
+          node scripts/browser.mjs
       - name: Verify external references
-        run: pnpm links
+        run: node scripts/external.mjs
