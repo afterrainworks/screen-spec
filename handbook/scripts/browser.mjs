@@ -51,6 +51,10 @@ try {
     assert.equal(decodeURIComponent(new URL(p.url()).hash), "#クラウドで保存を確認する");
     await open("");
     const menu = p.locator(".sl-menu-button");
+    if (await menu.isVisible()) {
+      const box = await menu.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width, "Menu outside viewport at " + width);
+    }
     const theme = async (value) => {
       if (await menu.isVisible()) await click(menu);
       await p.locator("select:visible").first().selectOption(value);
