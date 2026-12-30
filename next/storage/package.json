@@ -2,7 +2,7 @@
   "name": "screen-spec-storage-drill",
   "private": true,
   "scripts": {
-    "test": "node --test storage.test.mjs"
+    "test": "node --test storage.node-test.mjs"
   },
   "devDependencies": {
     "miniflare": "4.20260515.0"

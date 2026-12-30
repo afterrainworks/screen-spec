@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/knip/schema.json",
   "workspaces": {
-    "next/storage": { "entry": ["storage.test.mjs"], "project": ["*.mjs"] },
+    "next/storage": { "entry": ["storage.node-test.mjs"], "project": ["*.mjs"] },
     "next/npm": { "entry": ["main.tsx", "plugin/plugin.js"], "project": ["*.tsx", "*.mjs", "bin/*.mjs", "plugin/*.js"] },
     ".": {
       "entry": [".codex/hooks/lint-*.mjs", "scripts/performance.mjs", "scripts/runtime-performance.mjs", "scripts/measure-project.mjs", "scripts/scale-report.mjs"],
