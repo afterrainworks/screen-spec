@@ -34,5 +34,5 @@ jobs:
           node-version: "24.24.0"
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run isolated storage tests
+      - name: Verify storage mirror and run isolated recovery tests
         run: npm test
