@@ -220,7 +220,54 @@ function identify(id, env) {
   const canSubmit = Object.values(members).some((m) => m.project === entry.project && m.role === "reviewer");
   return { user, canSubmit, role: entry.role, project: entry.project, space: "group-" + entry.project };
 }
-async function save(q, actor, { row: r, requestId }) {
+const ledgerTag = (space, seq) => '"n27-' + hash(space).slice(0, 16) + "-" + seq + '"';
+const normalize = (value) => (value || "").normalize("NFKC").trim().toUpperCase();
+function mentions(source, target) {
+  if (!source || !target) return false;
+  const text = normalize(source.to);
+  const title = normalize(target.title);
+  return text.split(/[^A-Z0-9_-]+/).includes(target.id) || (!!title && text.includes(title));
+}
+// Compare both ends of changed links. No field arrays or approval bodies cross D1.
+async function checkedHead(q, space, openedAt, old, next) {
+  const since = Number(typeof openedAt === "string" && openedAt.match(/-(\d+)"$/)?.[1]);
+  if (!Number.isSafeInteger(since) || ledgerTag(space, since) !== openedAt)
+    fail(412, "台帳を再読込してください");
+  const { n } = await q("SELECT coalesce(max(seq),0) n FROM revisions WHERE project=?", space).first();
+  if (since > n) fail(412, "台帳を再読込してください");
+  if (n === since) return n;
+  const { results } = await q(
+    `WITH changed AS (
+       SELECT id, max(seq) lastSeq FROM revisions
+       WHERE project=? AND seq>? AND seq<=? AND id<>? GROUP BY id
+     )
+     SELECT c.id, b.seq prior,
+       json_extract(b.body,'$.d.title') oldTitle, json_extract(b.body,'$.d.to') oldTo,
+       json_extract(a.body,'$.d.title') title, json_extract(a.body,'$.d.to') dest
+     FROM changed c JOIN revisions a ON a.seq=c.lastSeq
+     LEFT JOIN revisions b ON b.seq=(
+       SELECT max(seq) FROM revisions WHERE project=? AND id=c.id AND seq<=?
+     )`,
+    space,
+    since,
+    n,
+    next.id,
+    space,
+    since,
+  ).all();
+  for (const x of results) {
+    const before = x.prior ? { id: x.id, title: x.oldTitle, to: x.oldTo } : base.get(x.id)?.d;
+    const after = { id: x.id, title: x.title, to: x.dest };
+    for (const other of [before, after]) {
+      if (mentions(next.d, other) || mentions(other, next.d) || mentions(other, old?.d))
+        fail(409, "関連画面 " + x.id + " が更新されました。再読込して遷移を確認してください。", {
+          current: old,
+        });
+    }
+  }
+  return n;
+}
+async function save(q, actor, { row: r, requestId, openedAt }) {
   const { user, space, role } = actor;
   if (role === "reader" || (r?.st === 1 && !actor.canSubmit)) forbid();
   if (typeof requestId !== "string" || !keyPattern.test(requestId) || typeof r?.id !== "string") invalid();
@@ -267,23 +314,40 @@ async function save(q, actor, { row: r, requestId }) {
   const next = transition(old, r, actor, at, stored?.actor, imgs);
   const body = JSON.stringify(next);
   if (Buffer.byteLength(body) > 1500000) fail(413, "履歴を含む画面の容量を超えました");
-  // Only append when the latest revision still equals the version validated above.
-  const saved = await q(
-    "INSERT OR IGNORE INTO revisions(project,id,rev,actor,at,request,digest,body) SELECT ?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(rev) FROM revisions WHERE project=? AND id=?),0)=?",
-    space,
-    r.id,
-    next.rev,
-    user,
-    at,
-    requestId,
-    digest,
-    body,
-    space,
-    r.id,
-    next.rev - 1,
-  ).run();
-  if (!saved.meta.changes) return conflict();
-  return next;
+  // A concurrent write between the check and INSERT invalidates the check.
+  // Re-evaluate unrelated changes without ever advancing the user's baseline.
+  const guard = next.st === 1 || next.st === 3;
+  for (let attempt = 0; attempt < (guard ? 3 : 1); attempt++) {
+    let head;
+    if (guard) {
+      try {
+        head = await checkedHead(q, space, openedAt, old, next);
+      } catch (error) {
+        const replay = await repeated();
+        if (replay) return replay;
+        throw error;
+      }
+    }
+    const saved = await q(
+      "INSERT OR IGNORE INTO revisions(project,id,rev,actor,at,request,digest,body) SELECT ?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(rev) FROM revisions WHERE project=? AND id=?),0)=?" +
+        (guard ? " AND COALESCE((SELECT MAX(seq) FROM revisions WHERE project=?),0)=?" : ""),
+      space,
+      r.id,
+      next.rev,
+      user,
+      at,
+      requestId,
+      digest,
+      body,
+      space,
+      r.id,
+      next.rev - 1,
+      ...(guard ? [space, head] : []),
+    ).run();
+    if (saved.meta.changes) return next;
+    if (guard && (JSON.parse((await read())?.body || "null")?.rev ?? 0) !== next.rev - 1) break;
+  }
+  return conflict();
 }
 export async function handle(req, env, id) {
   try {
@@ -308,7 +372,7 @@ export async function handle(req, env, id) {
       }
       if (path === "rows") {
         const { n } = await q("SELECT coalesce(max(seq),0) n FROM revisions WHERE project=?", space).first();
-        const tag = '"n27-' + hash(space).slice(0, 16) + "-" + n + '"';
+        const tag = ledgerTag(space, n);
         if (req.headers.get("if-none-match") === tag)
           return new Response(null, { status: 304, headers: { ...headers, ETag: tag } });
         const current = new Map(base);
