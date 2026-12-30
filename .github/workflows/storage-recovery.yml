@@ -1,0 +1,38 @@
+name: Storage recovery
+on:
+  pull_request:
+    paths:
+      - "next/**"
+      - ".github/workflows/storage-recovery.yml"
+  push:
+    branches: [main, ci/n28-storage-recovery]
+    paths:
+      - "next/**"
+      - ".github/workflows/storage-recovery.yml"
+  schedule:
+    # 06:17 JST, daily
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: next/storage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: next/storage
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24.24.0"
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated storage tests
+        run: npm test

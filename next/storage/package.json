@@ -1,0 +1,15 @@
+{
+  "name": "screen-spec-storage-drill",
+  "private": true,
+  "scripts": {
+    "test": "node --test storage.test.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260515.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.4"
+    }
+  }
+}
