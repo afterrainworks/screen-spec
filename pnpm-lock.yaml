@@ -8,7 +8,7 @@ overrides:
   path-to-regexp@6.1.0: 6.3.0
   '@vercel/cli-config>zod': 4.6.7
   cross-spawn@7.0.6: 7.1.2
-  tar@7.5.24: 8.0.2
+  tar@7.5.24: 8.1.5
   domutils@<4.1.0: 4.1.0
   css-what@<8.1.0: 8.1.0
   katex@<0.19.0: 0.18.10
@@ -5253,8 +5253,8 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  tar@8.0.2:
-    resolution: {integrity: sha512-1keL/dBVXwzliTinVjILeV/qZ2K3NNVFpg4JM1h3REOUJFamSLZmzVbCJXS6mF91//NwSaCbQ0gqmNwzE+ExCA==}
+  tar@8.1.5:
+    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
     engines: {node: '>=22'}
 
   thenify-all@1.6.0:
@@ -6590,7 +6590,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.0.2
+      tar: 8.1.5
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -11290,7 +11290,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  tar@8.0.2: {}
+  tar@8.1.5: {}
 
   thenify-all@1.6.0:
     dependencies:

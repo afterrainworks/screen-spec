@@ -1,0 +1,9 @@
+{
+  "cloud/service.mjs": "978ad2a262a4a76c165e80d0e4723a366443a5942b2df807c5d68ea3f256cfdd",
+  "cloud/pictures.mjs": "0256f0a65fa34194879daa6e7e848d888b63f947e621fd399a27bae549c6a8fc",
+  "cloud/contract.mjs": "8b505a6e0a3c7b77b0941f917f0e3a93703ada2361e483045a7e945a5b031020",
+  "editor-src/release.mjs": "670ebd4efd78996564c062f201e7440e0b46a422b65f20543943c4097156ad10",
+  "editor-src/save-policy.mjs": "2cdcc2d0c3bd432c91f98205388353a549bd2e01201666b806c563e812dde05a",
+  "editor-src/save-policy.node-test.mjs": "f34f0185e71e5d84d417dad27a008643310a0594f6cb129bc4d34ff6dd7e0721",
+  "drizzle/0000_fantastic_miss_america.sql": "34456b71f53b6b2651d5e6b83f3801e0fe9afef6d474d0044f4a3cc0d92f3ad2"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "screen-spec-storage-drill",
+  "private": true,
+  "scripts": {
+    "test": "node sync.mjs verify && node --test sync.node-test.mjs editor-src/save-policy.node-test.mjs storage.node-test.mjs && node cloud/check.mjs && node cloud/recovery-check.mjs",
+    "sync:check": "node sync.mjs check",
+    "sync:apply": "node sync.mjs apply"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "miniflare": "5.20261217.1",
+    "oxfmt": "0.84.0"
+  }
+}
