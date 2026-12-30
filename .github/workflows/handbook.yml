@@ -37,6 +37,6 @@ jobs:
       - name: Test the rendered site
         run: |
           export CHROME_PATH="$(command -v google-chrome)"
-          node scripts/browser.mjs
+          npm run browser
       - name: Verify external references
-        run: node scripts/external.mjs
+        run: npm run links
