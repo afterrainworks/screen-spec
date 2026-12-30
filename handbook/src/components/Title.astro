@@ -1,0 +1,20 @@
+---
+const {entry,siteTitle}=Astro.locals.starlightRoute
+---
+<div class="mast">
+  <div class="eyebrow">{siteTitle} <span>利用ガイド</span></div>
+  <h1 id="_top">{entry.data.title}</h1>
+  <p>{entry.data.description}</p>
+</div>
+{Astro.url.pathname==='/'&&<section class="sample" aria-label="環境ごとの保存先">
+  <div class="controls"><button aria-pressed="true">ローカル版</button><button aria-pressed="false">クラウド版</button></div>
+  <div aria-live="polite"><div class="answer"><strong>このブラウザに保存</strong><p>同じプロジェクト名、起動ディレクトリ、ポート、ブラウザのプロファイルで開き直せます。</p></div><div class="answer" hidden><strong>本人限定の検証環境</strong><p>ログインしたアカウントを確認します。実案件での共同利用は検収中です。</p></div></div>
+  
+</section>}
+<script>
+const buttons = document.querySelectorAll('.controls button')
+buttons.forEach((button,index)=>button.addEventListener('click',()=>{
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+  document.querySelectorAll<HTMLElement>('.answer').forEach((panel,i)=>panel.hidden=i!==index)
+}))
+</script>
