@@ -5,7 +5,7 @@ on:
       - "next/**"
       - ".github/workflows/storage-recovery.yml"
   push:
-    branches: [main, ci/n28-storage-recovery]
+    branches: [main]
     paths:
       - "next/**"
       - ".github/workflows/storage-recovery.yml"
