@@ -56,6 +56,9 @@ try {
         id,
       );
       const x = await res.json();
+      if (path === "rows" && !data && res.ok) {
+        Object.defineProperty(x, "etag", { value: res.headers.get("etag") });
+      }
       assert.ok(
         [status].flat().includes(res.status),
         path + " " + res.status + " " + JSON.stringify(x).slice(0, 80),
@@ -112,11 +115,19 @@ try {
     names: { F001: "項目1" },
     pages: [{ key, w: 1, h: 1, boxes: { F001: [0, 0, 1, 1] } }],
   };
-  const sent = await write(a, { ...saved, st: 1, d });
+  // N28.3 checks the ledger as it appeared when each participant opened the screen.
+  const openedAt = (await a("rows")).etag;
+  assert.ok(openedAt);
+  const sent = await a("rows", { row: { ...saved, st: 1, d }, requestId: randomUUID(), openedAt });
   const snap = { ...d, review: "確認済み", approvedAt: "fake" };
   const decision = { ...sent, st: 3, d: snap, approved: [snap] };
   const approvals = await Promise.all(
-    ["review1", "review2"].map((n) => write(client(n), decision, [200, 409])),
+    ["review1", "review2"].map(async (n) => {
+      const reviewer = client(n);
+      const openedAt = (await reviewer("rows")).etag;
+      assert.ok(openedAt);
+      return reviewer("rows", { row: decision, requestId: randomUUID(), openedAt }, [200, 409]);
+    }),
   );
   assert.equal(approvals.filter((x) => x.current).length, 1);
   const history = await reader("history?id=S002");
