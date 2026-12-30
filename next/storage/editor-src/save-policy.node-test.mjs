@@ -206,3 +206,24 @@ test("desktop plain typing remains auto-saved while focused", (t) => {
   h.tick(1200);
   assert.deepEqual(h.saved, ["abc"]);
 });
+
+test("cancelling during composition never revives a pending save on composition end", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const gate = saveGate();
+  gate.begin();
+  gate.enqueue(() => assert.fail("cancelled input reached the save callback"), false);
+  gate.cancel();
+  gate.end();
+  t.mock.timers.tick(5000);
+  assert.equal(gate.take(), false);
+
+  let saves = 0;
+  gate.enqueue(() => {
+    if (gate.take()) saves++;
+  }, false);
+  t.mock.timers.tick(1199);
+  assert.equal(saves, 0);
+  t.mock.timers.tick(1);
+  assert.equal(saves, 1);
+  assert.equal(gate.take(), false);
+});
