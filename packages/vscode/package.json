@@ -13,7 +13,7 @@
     "build:analyzer": "cargo build --manifest-path analyzer/Cargo.toml --locked --offline --release --target-dir dist/native"
   },
   "devDependencies": {
-    "@types/vscode": "1.95.0",
+    "@types/vscode": "1.150.0",
     "esbuild": "0.28.1",
     "vscode-languageserver": "9.0.1",
     "vscode-languageserver-textdocument": "1.0.16",
