@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -41,14 +41,16 @@ test("D1 | lost responses, restore, competing saves and restart", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "storage-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   async function withDB(name, run) {
-    const worker = new Miniflare({
-      modules: true,
-      script: "export default {fetch(){return new Response(null,{status:403})}}",
-      compatibilityDate: "2026-04-01",
-      d1Databases: ["TEST"],
-      d1Persist: join(dir, name),
-      outboundService: () => new Response(null, { status: 403 }),
-    });
+    const worker = new Miniflare(
+      convertV4MiniflareOptions({
+        modules: true,
+        script: "export default {fetch(){return new Response(null,{status:403})}}",
+        compatibilityDate: "2026-04-01",
+        d1Databases: ["TEST"],
+        resourcePersistencePath: join(dir, name),
+        outboundService: () => new Response(null, { status: 403 }),
+      }),
+    );
     try {
       await run(await worker.getD1Database("TEST"));
     } finally {
