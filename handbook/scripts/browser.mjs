@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readdirSync, existsSync } from "node:fs";
 import { PNG } from "pngjs";
 import assert from "node:assert/strict";
 import { resolve, sep } from "node:path";
@@ -30,15 +30,8 @@ try {
     p.on("pageerror", (e) => errors.push(e.message));
     await p.route("**/*", (route) => {
       const url = new URL(route.request().url());
-      const path = resolve(
-        root,
-        "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""),
-      );
-      if (
-        url.origin !== "https://guide.test" ||
-        !path.startsWith(root + sep) ||
-        !existsSync(path)
-      ) {
+      const path = resolve(root, "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""));
+      if (url.origin !== "https://guide.test" || !path.startsWith(root + sep) || !existsSync(path)) {
         errors.push(url.pathname);
         return route.abort();
       }
@@ -53,6 +46,10 @@ try {
       assert.ok((await p.innerText(".answer:visible")).includes(label));
       assert.equal(await p.locator(".controls [aria-pressed=true]").count(), 1);
     }
+    const cloud = p.locator(".answer:visible a").first();
+    await click(cloud);
+    assert.equal(decodeURIComponent(new URL(p.url()).hash), "#クラウドで保存を確認する");
+    await open("");
     const menu = p.locator(".sl-menu-button");
     const theme = async (value) => {
       if (await menu.isVisible()) await click(menu);
@@ -118,9 +115,7 @@ try {
             : dark
               ? ["122e2b", "8be8d1"]
               : ["e5f6ef", "006451"];
-          const png = PNG.sync.read(
-            await p.locator(".sample").screenshot({ animations: "disabled" }),
-          );
+          const png = PNG.sync.read(await p.locator(".sample").screenshot({ animations: "disabled" }));
           for (const color of expected) {
             let hits = 0;
             for (let j = 0; j < png.data.length; j += 4)
