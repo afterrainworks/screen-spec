@@ -1,6 +1,5 @@
 :root {
-  --sl-font:
-    "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  --sl-font: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
   --sl-content-width: 44rem;
   --sl-sidebar-width: 17.5rem;
   --sl-color-accent-high: #8be8d1;
@@ -171,14 +170,7 @@
   display: block;
   background: var(--sl-color-text-accent);
   height: 100%;
-  clip-path: polygon(
-    0 0,
-    calc(100% - 12px) 0,
-    100% 50%,
-    calc(100% - 12px) 100%,
-    0 100%,
-    10px 50%
-  );
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%);
 }
 .axis,
 .sample small {
@@ -218,4 +210,34 @@
 }
 .controls button:active {
   transform: translateY(1px);
+}
+
+.eyebrow a {
+  font-size: 0.82rem;
+  margin-left: auto;
+  color: var(--sl-color-text);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+.sample ol {
+  padding-left: 1.45em;
+  line-height: 1.85;
+  margin-top: 0.5rem;
+}
+.sample a {
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 4px;
+  font-weight: 650;
+}
+@media (max-width: 370px) {
+  .eyebrow {
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .eyebrow span {
+    padding-left: 0.5rem;
+  }
+}
+.sample li + li {
+  margin-top: 0.7rem;
 }

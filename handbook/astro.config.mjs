@@ -17,6 +17,7 @@ export default defineConfig({
           label: "利用ガイド",
           items: [
             { label: "最初の画面を作る", link: "/" },
+            { label: "ソースから起動する", link: "/setup/" },
             { label: "保存した画面を探す", link: "/reopen/" },
           ],
         },
