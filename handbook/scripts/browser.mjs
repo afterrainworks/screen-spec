@@ -79,9 +79,23 @@ try {
     for (const path of paths) {
       await open(path);
       assert.equal(await p.locator("h1").count(), 1);
+      assert.equal(await p.locator(".eyebrow a").first().getAttribute("href"), "/");
+      assert.equal(
+        await p.locator(".brand").getAttribute("href"),
+        "https://afterrainworks.memorablepistachio32.chatgpt.site/",
+      );
+      assert.equal(await p.locator(".coast").count(), path ? 0 : 1);
+      for (const img of await p.locator(".brand img, .coast img").all()) {
+        await img.evaluate((el) => el.decode());
+      }
+      if (!path) {
+        assert.ok(await p.locator(".coast").evaluate((el) => el.scrollWidth <= el.clientWidth));
+      }
       assert.deepEqual(
         await p.evaluate(() => [
-          ...(document.documentElement.scrollWidth > innerWidth ? ["overflow"] : []),
+          ...(document.documentElement.scrollWidth > document.documentElement.clientWidth
+            ? ["overflow"]
+            : []),
           ...Array.from(document.links)
             .filter(
               (a) =>
@@ -108,13 +122,7 @@ try {
         if (!path) {
           // Compare the panel palette and its selected control, independent of glyph rasterization.
           const dark = [390, 1366].includes(width);
-          const expected = planning
-            ? dark
-              ? ["24233a", "c2bfff"]
-              : ["f1f0ff", "4236a3"]
-            : dark
-              ? ["122e2b", "8be8d1"]
-              : ["e5f6ef", "006451"];
+          const expected = dark ? ["152c50", "a5caff"] : ["edf4ff", "113cbf"];
           const png = PNG.sync.read(await p.locator(".sample").screenshot({ animations: "disabled" }));
           for (const color of expected) {
             let hits = 0;

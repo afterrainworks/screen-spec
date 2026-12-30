@@ -1,8 +1,14 @@
 ---
 const {entry,siteTitle}=Astro.locals.starlightRoute
 ---
+{Astro.url.pathname === '/' && (
+  <div class="coast" aria-hidden="true" data-pagefind-ignore>
+    <img src="/coast.webp" alt="" width="1100" height="524" fetchpriority="high" />
+    <span>{siteTitle}</span>
+  </div>
+)}
 <div class="mast">
-  <div class="eyebrow">{siteTitle} <span>利用ガイド</span><a href={`/plain/${Astro.url.pathname.split("/")[1] || "index"}.md`} download>Markdown</a></div>
+  <div class="eyebrow"><a href="/">{siteTitle}</a> <span>利用ガイド</span><a href={`/plain/${Astro.url.pathname.split("/")[1] || "index"}.md`} download>Markdown</a></div>
   <h1 id="_top">{entry.data.title}</h1>
   <p>{entry.data.description}</p>
 </div>
