@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { saveGate, observeComposition } from "../storage/editor-src/save-policy.mjs";
-import { ledgerVersion, team, request, identify, account, applied } from "./session.mjs";
+import { ledgerVersion, sqlite, team, request, identify, account, applied } from "./session.mjs";
 const enc = new TextEncoder();
 function base64(bytes) {
   let result = "";
@@ -40,12 +40,24 @@ export function Workspace({ App }) {
     set(rows);
   }
   useEffect(() => {
-    if (team)
+    if (sqlite) {
+      request("rows")
+        .then(set)
+        .catch(() =>
+          msg("SQLiteを読み込めません。未保存です。起動中の案件と権限を確認して再読込してください。"),
+        );
+    } else if (team)
       request("session")
         .then(enter)
         .catch(() => msg(""));
   }, []);
-  if (!team) return <App />;
+  if (sqlite && !db)
+    return (
+      <main className="shell" role="alert">
+        {message}
+      </main>
+    );
+  if (!team && !sqlite) return <App />;
   if (db) return <App initial={db} />;
   return (
     <main className="shell login25">
@@ -195,7 +207,7 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
     );
   }
   async function persist(row, requestId, openedAt) {
-    if (team) return request("rows", { row, requestId, openedAt }, "PUT");
+    if (team || sqlite) return request("rows", { row, requestId, openedAt }, "PUT");
     return navigator.locks.request(refKey, () => {
       const cache = JSON.parse(localStorage.getItem(refKey) || "{}");
       if ((cache[row.id]?.rev || 0) !== (row.rev || 0))
@@ -263,15 +275,17 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
           if (e.current) upsert(e.current);
           else if (item.before) upsert(item.before);
           Err(
-            (e.status === 412
-              ? "保存版が変わりました。最新版を読み込んでください。"
-              : e.status === 409 && e.message.startsWith("関連画面")
-                ? e.message
-                : e.status === 409
-                  ? "別の更新が先に保存されました。上書きはしていません。"
-                  : e.status === 401 || e.status === 403
-                    ? "ログイン・権限を確認してください。"
-                    : "保存結果を確認できません。") +
+            (sqlite && e.status !== 409
+              ? "SQLiteへの保存を確認できません。未保存です。"
+              : e.status === 412
+                ? "保存版が変わりました。最新版を読み込んでください。"
+                : e.status === 409 && e.message.startsWith("関連画面")
+                  ? e.message
+                  : e.status === 409
+                    ? "別の更新が先に保存されました。上書きはしていません。"
+                    : e.status === 401 || e.status === 403
+                      ? "ログイン・権限を確認してください。"
+                      : "保存結果を確認できません。") +
               (backed
                 ? " 未確定の内容を端末に退避しました。"
                 : " 退避にも失敗しました。閉じる前にJSONを保存してください。"),
@@ -337,7 +351,7 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
       const generation = state.current.epoch,
         query = ++latestQuery;
       try {
-        const latest = team ? await request("rows") : load();
+        const latest = team || sqlite ? await request("rows") : load();
         if (
           !active ||
           query !== latestQuery ||
@@ -374,6 +388,10 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
         netMsg("");
       } catch (e) {
         if (!active || query !== latestQuery) return;
+        if (sqlite) {
+          netMsg("SQLiteに接続できません。保存先を確認してください。");
+          return;
+        }
         if (
           [401, 403].includes(e.status) &&
           !state.current.running &&
@@ -389,7 +407,7 @@ export function useWrites({ refKey, load, db, D, r, id, Err, err, N }) {
     function changed(e) {
       if (e.key === refKey || e.key === null) void refresh();
     }
-    if (!team) window.addEventListener("storage", changed);
+    if (!team && !sqlite) window.addEventListener("storage", changed);
     const timer = team ? setInterval(refresh, 5000) : null;
     window.addEventListener("focus", refresh);
     return () => {

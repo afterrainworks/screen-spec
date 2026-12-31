@@ -1,4 +1,5 @@
 import { BUILD } from "../storage/editor-src/release.mjs";
+export const sqlite = document.querySelector("meta[name=sqlite]")?.content;
 export const team = document.querySelector("meta[name=workspace]").content === "team";
 export let account;
 export function identify(value) {
@@ -17,6 +18,7 @@ export async function request(path, data, method, extras = {}) {
     method: method || (data ? "POST" : "GET"),
     headers: {
       "X-Screen-Build": BUILD,
+      ...(sqlite ? { "X-Screen-Local": sqlite } : {}),
       ...(path === "rows" && !data && tag ? { "If-None-Match": tag } : {}),
       ...(account ? { "X-Screen-User": account.user, "X-Screen-Project": account.project } : {}),
       ...(data ? { "Content-Type": "application/json" } : {}),

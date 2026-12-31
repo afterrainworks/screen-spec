@@ -25,7 +25,10 @@ export function pending(d) {
   return [...new Set(out)];
 }
 export function store(key, value) {
-  if (document.querySelector("meta[name=workspace]").content === "team") {
+  if (
+    document.querySelector("meta[name=sqlite]") ||
+    document.querySelector("meta[name=workspace]").content === "team"
+  ) {
     return import("./session.mjs").then(({ request }) =>
       value
         ? request("images", { key, value }, "PUT")
