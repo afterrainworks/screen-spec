@@ -1,5 +1,0 @@
-{
-  "state": "review",
-  "target": "shareButton",
-  "fields": { "approval": ["pending", "returned"], "external": [false, true] }
-}

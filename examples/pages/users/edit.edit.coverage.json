@@ -1,8 +1,0 @@
-{
-  "domain": {
-    "state": "viewing",
-    "actor": "admin",
-    "fields": { "role": ["admin", "editor", "viewer"] }
-  },
-  "fixtureFields": { "role": ["user", "role"] }
-}

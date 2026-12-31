@@ -21,4 +21,3 @@ test-results/
 *.log
 .DS_Store
 
-/examples/pages/users/*.view.json

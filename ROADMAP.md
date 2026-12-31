@@ -1,133 +1,14 @@
-# 画面仕様の検証ロードマップ
+# Screen Spec ロードマップ
 
-## M19　言語仕様の再設計
+進捗の正本は [Screen Spec Roadmap](https://github.com/users/itwillrain/projects/1) と個別Issue。Web編集版に開発を集中し、機能追加より実践導入と品質検証を優先する。
 
-[Issue #58](https://github.com/afterrainworks/screen-spec/issues/58) では、同じ規則で検証と実行ができるかを比較する。[1操作の意味と中間表現の案](docs/domain/semantics.md) に3画面の判定例と検証範囲を記載した。
+|領域|参照|
+|---|---|
+|MVP・採用条件|[#344](https://github.com/afterrainworks/screen-spec/issues/344)|
+|保存・復元|[#367](https://github.com/afterrainworks/screen-spec/issues/367)|
+|共同編集・クラウド検収|[#363](https://github.com/afterrainworks/screen-spec/issues/363)・[#365](https://github.com/afterrainworks/screen-spec/issues/365)・[#366](https://github.com/afterrainworks/screen-spec/issues/366)|
+|利用ガイド|[#380](https://github.com/afterrainworks/screen-spec/issues/380)|
+|npm・セルフホスト導入|[#381](https://github.com/afterrainworks/screen-spec/issues/381)|
+|新版への一本化|[#384](https://github.com/afterrainworks/screen-spec/issues/384)|
 
-[M12 の型と変換境界・比較結果](docs/domain/screen-values.md) ／ [M13 の実行規則](docs/domain/transitions.md) ／ [M14 の探索と反例](docs/domain/sequence-search.md) ／ [M15 の API 契約照合](docs/domain/api-contract.md) ／ [M16 の生成と実行](docs/domain/typescript-runtime.md) ／ [M17 の React 連携](docs/domain/react-exchange.md) ／ [M18 の性能と互換性](docs/domain/performance.md)
-
-## M11〜M18　画面の振る舞いを仕様から実行する
-
-Screen Spec はフロントエンドの振る舞いを記述し、検証し、実行できる言語を目指す。操作可否や状態遷移を一度定義し、設計レビュー・実装・テストが共有する正本（SSOT）とする。進捗は [GitHub Project](https://github.com/users/itwillrain/projects/1)、個別の課題は各 Issue で管理する。
-
-業務上の判断は Souther などの業務モデル、通信契約は OpenAPI、視覚設計は Figma などで管理する。例えば申請の却下を決めるのは業務側で、送信中の操作制限や却下理由の表示を決めるのは Screen Spec。描画や実際の通信は UI 実装が担う。Souther や JVM は必須にしない。
-
-| 計画 | 設計上の問い | 完了条件 |
-| --- | --- | --- |
-| [M11 言語設計の原則・責務・意味論](https://github.com/afterrainworks/screen-spec/issues/28) | 画面の振る舞いをどこまで仕様で決めるか | Souther・OpenAPI・デザイン・UI 実装との責務を明文化する。ユーザー編集と Yabane の CSV 再読込（[#27](https://github.com/afterrainworks/screen-spec/issues/27)）で、入力・状態・操作・観測結果を判定表にし、v0.1 で検証できる範囲と不足を示す。 |
-| [M12 型システムとデータモデル](https://github.com/afterrainworks/screen-spec/issues/29) | 入力値と実効値の取り違えを検出できるか | Yabane の空欄・未指定・null・明示 0 を区別し、入力・下書き・反映値の型と変換境界を定義する。不正な受け渡しを位置と理由付きで検出し、代表例の振る舞いをテストする。 |
-| [M13 状態・イベント・副作用の実行モデル](https://github.com/afterrainworks/screen-spec/issues/30) | 操作の結果を再現できるか | 同じ状態・入力・外部結果から同じ次状態と副作用の要求を導く。CSV の読込開始・成功・失敗を実通信なしで再現し、期待値を独立に照合する。 |
-| [M14 連続操作と不変条件の形式検証](https://github.com/afterrainworks/screen-spec/issues/31) | どの操作列で不変条件が破れるか | CSV 成功→再読込失敗→旧候補の反映を許す仕様で反例の操作列を返し、修正版で再検証する。探索深さ・件数・判定不能を表示し、上限到達時に全経路の安全を断定しない。 |
-| [M15 API 契約との整合性検証](https://github.com/afterrainworks/screen-spec/issues/32) | API 変更でどの項目や操作が壊れるか | 既存の apiBindings を起点に OpenAPI と画面の型・必須性・エラー処理を照合する。ユーザー編集と Yabane の保存競合で、意図した不整合の位置を特定し、修正後に解消する。 |
-| [M16 TypeScript コンパイラ・Runtime](https://github.com/afterrainworks/screen-spec/issues/33) | 仕様から型と振る舞いを利用できるか | 型・操作可否・遷移を TypeScript から利用する最小構成を試作し、core と同じ判定表で一致を確認する。生成時間・転送量・初期化と操作時間を計測し、生成コードと Runtime の分担を決める。 |
-| [M17 React 連携・Yabane への実践適用](https://github.com/afterrainworks/screen-spec/issues/34) | 画面の条件を二重管理せず実装できるか | React の小さなアダプターで Yabane の代表操作を試し、描画と外部 I/O を分離する。既存の振る舞いと照合し、手書きの重複・導入工数・操作性能の差を記録する。 |
-| [M18 開発体験・性能・品質の成熟](https://github.com/afterrainworks/screen-spec/issues/35) | 実案件で継続的に使えるか | 小規模・大規模の固定例で検証・ビルド・実行の時間とメモリを比較し、回帰を判断する基準を決める。初見の利用者が仕様作成から診断・修正まで再現できる手順を整え、稼働開始に向けて互換性を保証する範囲と検査方法を決める。 |
-
-各段階で Yabane の具体例を使い、開発の待ち時間とアプリの実行性能を同じ条件で比較する。期待値は評価結果と独立に用意する。通常 CI を維持し、言語変更や大きなトレードオフは採用前に相談する。M16 の試作では型と評価用データを生成し、実行時は共通の評価器を使う。
-
-### M11 の設計・検証結果
-
-[言語設計の原則と責務](docs/domain/language-design.md) に、現在の意味評価と実行モデルの境界、ユーザー編集・Yabane の判定表、M12〜M14 へ引き継ぐ課題をまとめた。CSV のサンプルは現行 v0.1 のまま追加し、評価器の共通テストで確認する。候補・計画の更新および連続操作による不変性は後続段階で扱う。
-
-## M7〜M10　実装済みの検証機能
-
-設計レビューで「どの入力で、どの分岐が選ばれ、何が保証されるか」に答えられるようにする。対象は画面仕様のモデルに限る。実装された UI の動作やサーバー側の認可は別途テストする。
-
-M7〜M10 は実装済み。番号は [README](./README.md) の M6 に続く着手順を示す。リリース日とバージョンは未定。ここで挙げる検証用語は [CONTEXT.md](./CONTEXT.md) にまとめた。YAML の文書形式は変更せず、M8 の診断・M9 の不変条件検証・M10 の分岐網羅率は opt-in の CLI コマンドで提供する。M10 の結果は Viewer でも確認できる。
-
-| 順序 | レビューで答える問い | 成果物 |
-| --- | --- | --- |
-| M7 | 各入力でどの Branch が選ばれるか | 条件評価と判定表 |
-| M8 | 一度も選ばれない Branch はあるか | 分岐診断と根拠になる入力例 |
-| M9 | 画面が守るべき条件に違反する操作はあるか | 不変条件と反例 |
-| M10 | 用意したテストデータで何を確認できるか | 網羅状況と未確認の入力例 |
-
-## M7 に入る前のドメイン整理
-
-[調査記録](docs/domain/yabane.md) と [v0.1 のサンプル](examples/yabane/README.md) を起点にする。既存のユーザー編集画面を比較対象とし、業務固有の処理を言語に持ち込まずに済むか確かめる。
-
-進捗と着手順は [Screen Spec Roadmap](https://github.com/users/itwillrain/projects/1) で管理する。M7 の入力例は [評価規則](docs/domain/evaluation.md) を参照。
-
-| 段階 | 完了条件 |
-| --- | --- |
-| M6.1 操作の棚卸し | 主な操作、観測結果、根拠、未確認点を列挙する |
-| M6.2 現行仕様での記述 | 週別編集の代表例を記述し、テスト候補と実装の差を確認する |
-| M6.3 表現力の確認 | G01〜G05 を具体例で再現し、既存機能・記述規約・言語変更に分類する |
-| M6.4 用語と評価規則 | 2つの画面で操作可否、未指定、判定不能の意味を合意し、用語集を更新する |
-| M6.5 意味モデル | 両画面の判定表を core のテスト入力に落とし、既存の構文木で不足する情報と互換性を記録する |
-
-## 現在の出発点
-
-- [core の式パーサー](./packages/core/src/expr.ts) は条件式を構文木に変換する。[静的解析](./packages/core/src/analyze.ts) は参照、状態の到達性、Branch ID の重複、Fallback Branch の位置などを検査する。
-- [ユーザー編集画面](./examples/pages/users/edit.screen) には、編集対象のロールに基づく分岐と操作者の権限がある。両者を独立した入力として扱う。
-- [テストデータ](./examples/fixtures/users/edit.fixtures.yaml) とテスト項目候補を活用する。候補の生成、具体例による確認、定義域全体の検証はそれぞれ区別する。
-
-## M7　条件を評価できるようにする
-
-最初の対象は単一画面の Branched Event。Event の実行前条件を満たして分岐に入った時点から、選択される Branch を求める。
-
-1. [x] ユーザー編集画面の `edit` を使い、下表を core のテストにする。操作者は `admin`、現在の状態は `viewing` に固定する。
-2. [x] 既存の構文木を使い、Field と文字列・真偽値の等価／不等価比較から実装する。既定値を適用しても解決できない値、明示的な `null`、型不一致を区別し、暗黙の型変換を避ける。
-3. [x] 記述順に評価し、最初の一致で確定する。先行条件の真偽を決められない場合は理由を返し、後続や Fallback Branch に進めない。
-4. [x] Fallback Branch がないケースも別途テストする。すべて偽なら No Match、評価できない条件が残れば判定不能とする。
-
-| 編集対象の `fields.role` | 選択される Branch | 遷移先 |
-| --- | --- | --- |
-| `admin` | `editable` | `editing` |
-| `editor` | `editable` | `editing` |
-| `viewer` | `readOnly` | `viewing` |
-| 値を解決できない | 判定不能 | 未確定 |
-
-**完了条件**　上表と Fallback Branch なしのテストが通り、操作者の権限で実行できないケースと No Match を区別できる。既存の仕様ファイルと検証結果を維持する。
-
-## M8　有限の入力を列挙して分岐を診断する
-
-M7 の評価器に、明示された有限の定義域を渡す。[評価規則](docs/domain/evaluation.md#m8-の有限定義域と分岐診断) の JSON ファイルで指定する。動的に取得した選択肢や少数の Fixture から全候補を推定しない。
-
-- [x] 各 Branch について、条件が真になる入力と実際に選択される入力を分けて記録する。先行 Branch に全件を奪われる場合は、その ID と入力例を示す。
-- [x] No Match は入力例を伴う情報として扱う。全件一致を要求する契約がある場合のみ違反とする。部分的な条件の重なりも直ちに違反とはしない。
-- [x] 列挙上限、未対応の式、定義域の不足を報告する。全件を確認できなければ「到達不能」「網羅済み」と断定しない。
-
-**完了条件**　定義域を `admin / editor / viewer` とした試験で、先頭が「viewer 以外」、次が「admin」、Fallback Branch なしの場合、2 番目が選ばれない理由と `viewer` の No Match を CLI で確認できる。先頭と 2 番目を交換すると両方が選択可能になる。
-
-## M9　不変条件を検証し、反例を返す
-
-M8 の列挙と診断を再利用する。まず単一 Event の実行前後に範囲を限定する。
-
-- [x] 操作者の権限、Field の表示・活性条件、現在の状態から操作可否を決める規則を明文化する。既存の `expects` と、新たに必要な事前条件・事後条件の役割を整理する。
-- [x] 「送信中は再送信できない」を最初の不変条件にする。遷移直後と API 成功・失敗後のどの時点を観測するかを定め、期待結果をそのまま観測値に使わない。
-- [x] 違反時は仕様の位置、入力、状態、Event、選択された Branch があればその ID、期待値と評価値を返す。全件確認済み、反例あり、判定不能を区別する。
-
-**完了条件**　意図的に再送信を許す試験用の仕様で反例を再現できる。修正後は同じ定義域で違反が消える。初期状態からの全経路についての保証は含めない。
-
-## M10　テストデータの網羅状況をレビューに使う
-
-- [x] M8 で選択可能と確認できた Branch を分母、Fixture と操作の組で選択を確認した異なる Branch を分子とする。No Match、選択不能、判定不能は別掲する。分母がゼロなら率を出さない。
-- [x] 未確認の Branch に到達する入力をテスト項目候補として提示する。期待値はレビューを経て確定する。
-- [x] core の同じ結果を CLI と Viewer に表示し、該当する Event と入力例へ辿れるようにする。
-
-**完了条件**　M7 の例で `admin` と `editor` だけなら 1/2、`viewer` を追加すると 2/2 になる。重複 Fixture では分子が増えず、実装のテスト実行率と区別して表示される。
-
-## 互換性と外部連携
-
-未稼働の間は v0.1 の後方互換を必須としない。M12 では Yabane の入力・下書き・反映値を題材に、現行モデルの拡張と置換を比較する。振る舞いの正確さ、開発速度、実行性能から判断し、旧形式のためだけに互換層を追加しない。破壊的変更の理由と影響は PR に記録する。各段階で core のテスト、型検査、関連するビルドを行い、公開する機能に合わせて言語仕様、サンプル、README を更新する。
-
-業務上の可否を画面が利用するときは、まず API が返す判定結果を Screen Data に取り込む。Souther や JVM への依存は M7〜M10 に含めない。複数の画面で API 契約だけでは表現できない照合が必要になった時点で、外部アダプターを検討する。有限列挙の上限が実例で問題になった場合は、対象の式と処理時間を記録してから SMT ソルバーの採否を判断する。
-
-## 将来のアイデア（優先度最低・着手時期未定）
-
-Editor を AI からも扱いやすくする。例えば、AI が Field や Event の ID を指定して変更案を作り、人が差分と検証結果を確認してから適用する。M11〜M18 の対象外。現時点では機能追加や言語仕様の変更は行わない。
-
-
-
-## M31.5　Yabane導入後の設計判断
-
-[操作判定と候補破棄の責務、実測、残る重複](docs/domain/yabane-review.md)を記録した。
-
-## M31.6　到達可能性と復帰可能性
-
-[M25の要求・応答規則を使った有限探索](docs/domain/recovery.md)で失敗からの復帰経路を調べる。M32のViewerは検証結果の操作列と定義行を表示する。
-
-## M32　Viewerで操作の根拠を追う
-
-[入力変更、反例再生、CLI照合、180画面での測定](docs/domain/viewer-verification.md)を参照。
+旧版の計画と検証記録は[凍結履歴](https://github.com/afterrainworks/screen-spec/tree/archive/legacy-dsl-2027-01-01)を参照。完了状況はIssueで確認する。
