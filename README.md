@@ -26,11 +26,12 @@ http://127.0.0.1:4317/ を開き、「画面を作成」から開始する。公
 - [変更をレビューする](handbook/src/content/docs/review.md)
 - [承認版を引き継ぐ](handbook/src/content/docs/handover.md)
 
-クラウド版は限定検証中。ローカル版の機能と共同利用の検収状況を混同しない。
+共同編集の限定試行には [N29.1 導入キット](next/n29/README.md) と [検収手順](next/ACCEPTANCE.md) を参照する。ループバック限定・非機密データ用で、公開npm版とは保存先が独立する。クラウド版は限定検証中。ローカル版の機能と共同利用の検収状況を混同しない。
 
 ## 開発
 
 - `next/npm/` — ローカルWeb編集版と npm 配布
+- `next/` — 共同版の検証・導入キット
 - `next/storage/` — 保存処理の照合・復旧テスト
 - `handbook/` — 利用ガイド
 - [公開手順](next/RELEASE.md)

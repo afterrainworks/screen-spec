@@ -22,3 +22,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 1
+  - package-ecosystem: npm
+    directory: "/next"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1

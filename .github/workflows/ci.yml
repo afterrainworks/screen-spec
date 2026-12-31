@@ -35,6 +35,16 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm audit --audit-level high
+      - name: Verify the shared editor and self-host kit
+        env:
+          CHROMIUM_BIN: /usr/bin/google-chrome
+        run: |
+          test -x "$CHROMIUM_BIN"
+          npm ci --prefix next --ignore-scripts --no-audit --no-fund
+          npm audit --prefix next --audit-level high
+          node next/team.node-test.mjs --fixture
+          node --test --test-concurrency=1 next/npm/contract.node-test.mjs next/storage.node-test.mjs next/team.node-test.mjs next/recovery.node-test.mjs next/acceptance.node-test.mjs next/auth.node-test.mjs
+          bash next/n29/build.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           package_json_file: handbook/package.json
