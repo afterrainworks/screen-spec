@@ -20,6 +20,22 @@ launch() {
  curl --retry 8 --retry-connrefused --cacert "$STATE/config/cert.pem" -fsS https://127.0.0.1:4318/ | grep -q /oidc/start
  stack exec -T app node next/n31/verify.mjs config/team.json "$@"
 }
+recover() {
+  stack run --rm --no-deps -T backup node next/vault.mjs restore backups/copy.ssv secret/key data/fixture.sqlite
+}
+if [[ ${1:-} == --import ]]; then
+  # Fresh configuration and TLS keys, no source database or running source stack.
+  export STATE="$root/empty" COMPOSE_PROJECT_NAME="n31restore-$$"
+  mkdir -p "$STATE/data" "$STATE/backups" "$STATE/secret"
+  cp -r "$root/first/config" "$STATE/"
+  cp "$RUNNER_TEMP/n31-restore/synthetic.ssv" "$STATE/backups/copy.ssv"
+  umask 077
+  printf '%s' "${SYNTHETIC_KEY:?}" | base64 -d > "$STATE/secret/key"
+  unset SYNTHETIC_KEY
+  recover
+  launch --restored
+  exit 0
+fi
 launch
 # Only use an online snapshot completed after the last write.
 sleep 1
@@ -36,7 +52,11 @@ export STATE="$root/second" COMPOSE_PROJECT_NAME="n31b-$$"
 mkdir -p "$STATE/data" "$STATE/backups"
 cp -r "$root/first/config" "$root/first/secret" "$STATE/"
 cp "$archive" "$STATE/backups/copy.ssv"
-restore() { stack run --rm --no-deps -T backup node next/vault.mjs restore backups/copy.ssv secret/key data/fixture.sqlite; }
-restore
-if restore; then echo "unexpected overwrite"; exit 1; fi
+recover
+if recover; then echo "unexpected overwrite"; exit 1; fi
 launch --restored
+if [[ ${1:-} == --export ]]; then
+  # Only this freshly generated synthetic fixture can enter the test artifact.
+  cp "$archive" "$RUNNER_TEMP/synthetic.ssv"
+  printf 'fixture_key=%s\n' "$(base64 -w0 "$STATE/secret/key")" >> "$GITHUB_OUTPUT"
+fi
