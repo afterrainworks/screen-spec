@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -11,7 +12,7 @@ test("package can serve only the local editor and companion download", { timeout
   const { port } = temp.address();
   await new Promise((r) => temp.close(r));
   const cp = spawn(process.execPath, [
-    process.env.TEST_BIN || "bin/web.mjs",
+    process.env.TEST_BIN || fileURLToPath(new URL("./bin/web.mjs", import.meta.url)),
     "--port",
     String(port),
     "--project",

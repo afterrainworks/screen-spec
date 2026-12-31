@@ -1,0 +1,14 @@
+.login25{max-width:420px;margin:8vh auto}
+.login25 form,.guard25,.account25{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.login25 form{align-items:stretch;flex-direction:column}
+.account25{justify-content:space-between;color:var(--muted);font-size:14px;margin-bottom:12px}
+.guard25,.log25{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.guard25{border-color:#95754b;background:#2d261d}
+.guard25>*{max-width:100%}
+.guard25 p{margin:4px 0;color:#e8caab}
+.guard25 pre,.log25 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+.log25 details{margin:12px 0}
+summary{cursor:pointer}
+button[hidden]{display:none}
+@media(max-width:700px){.login25 input{font-size:16px}.guard25 button,.account25 button,summary{min-height:44px}.guard25{padding:12px}}
+.hint25{color:var(--muted);font-size:14px;margin:0 0 16px}.account25 span{overflow-wrap:anywhere;min-width:0}
