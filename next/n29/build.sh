@@ -17,5 +17,5 @@ shasum -a 512 *.tgz > SHA512SUMS
 node check.mjs
 node orders.mjs
 zip -Xqr "$work/kit.zip" .
-mv "$work/kit.zip" "$out/Screen-Spec-N29.1.zip"
-echo "$out/Screen-Spec-N29.1.zip"
+mv "$work/kit.zip" "$out/Screen-Spec-N29.2.zip"
+echo "$out/Screen-Spec-N29.2.zip"
