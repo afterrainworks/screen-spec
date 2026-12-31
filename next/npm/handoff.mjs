@@ -172,13 +172,13 @@ export function handoff(d, version, src = []) {
     version +
     "</title><style>" +
     style +
-    '</style><main id="top"><small>SCREEN SPEC　 /　画面仕様書　・　UIモック</small><h1>' +
+    '</style><main id="top"><small>SCREEN SPEC　 /　画面仕様書</small><h1>' +
     title +
     "</h1><p>承認版 v" +
     version +
     "　・　" +
     d.fields.length +
-    " 項目　・　模擬データ</p>" +
+    (d.approvedBy ? " 項目</p>" + table("承認者", d.approvedBy) : " 項目　・　模擬データ</p>") +
     (!d.approvedAt && d.pages?.length
       ? "<p>提出形式の見本です。台帳上の下書きとは独立した模擬承認版です。</p>"
       : "") +
@@ -204,6 +204,19 @@ export function handoff(d, version, src = []) {
             : "模擬承認",
         )
       : '<p class="guide">画面内の項目を選ぶと定義行へ、表のIDを選ぶと配置へ移動します。印刷時は同じIDで照合してください。画面は項目順に作成した配置例です。実際のデザイン原本との一致は未確認です。</p>') +
+    (d.contract?.links?.length
+      ? "<h2>API対応</h2>" +
+        d.contract.links
+          .map((l) =>
+            table(
+              "対応",
+              [l.id, l.name, l.side, l.route, l.status, l.field, l.type, l.title, "v" + l.version].join(
+                " · ",
+              ),
+            ),
+          )
+          .join("")
+      : "") +
     sheets +
     "</main></html>"
   );

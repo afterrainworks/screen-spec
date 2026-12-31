@@ -25,6 +25,13 @@ export function pending(d) {
   return [...new Set(out)];
 }
 export function store(key, value) {
+  if (document.querySelector("meta[name=workspace]").content === "team") {
+    return import("./session.mjs").then(({ request }) =>
+      value
+        ? request("images", { key, value }, "PUT")
+        : request("images?key=" + encodeURIComponent(key)).then((x) => x.value),
+    );
+  }
   return new Promise((ok, no) => {
     const req = indexedDB.open(
       "screen-spec-images-" + document.querySelector("meta[name=workspace]").content,
