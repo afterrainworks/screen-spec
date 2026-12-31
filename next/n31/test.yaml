@@ -1,0 +1,9 @@
+# Test-only override. The mock issuer is never mounted by the standard stack.
+services:
+  app:
+    environment:
+      NODE_EXTRA_CA_CERTS: /srv/config/cert.pem
+    volumes:
+      - ${STATE}/config:/srv/config
+      - ./mock.mjs:/srv/next/n31/mock.mjs:ro
+      - ./verify.mjs:/srv/next/n31/verify.mjs:ro

@@ -20,12 +20,21 @@ const pathOf = (name) => resolve(dirname(file), name);
 const dbPath = pathOf(dbName);
 const tls = initial.tls;
 const secure = tls !== undefined;
+const oidc = initial.oidc;
+if (process.env.SCREEN_CONTAINER === "1" && (!oidc || dbName !== "../data/fixture.sqlite"))
+  throw Error("Compose requires OIDC and the backed-up database");
+if (oidc && (!secure || tls.ca)) throw Error("OIDC requires server TLS without a client CA");
+const provider = oidc ? (await import("../../n31/oidc.mjs")).provider(oidc) : null;
+const sessionName = provider ? "__Host-ssTeam" : "ssTeam";
+const cookie = provider
+  ? "; HttpOnly; SameSite=Strict; Path=/; Secure"
+  : "; HttpOnly; SameSite=Strict; Path=/api" + (secure ? "; Secure" : "");
 const transport = secure
   ? {
       key: readFileSync(pathOf(tls.key)),
       cert: readFileSync(pathOf(tls.cert)),
-      ca: readFileSync(pathOf(tls.ca)),
-      requestCert: true,
+      ca: provider ? undefined : readFileSync(pathOf(tls.ca)),
+      requestCert: !provider,
       rejectUnauthorized: true,
       minVersion: "TLSv1.2",
     }
@@ -70,13 +79,20 @@ function member(user) {
   if (
     config.database !== dbName ||
     !same(config.tls, tls) ||
+    !same(config.oidc, oidc) ||
     (config.sessionMinutes ?? 480) !== ttl ||
     matches.length !== 1 ||
+    typeof user !== "string" ||
     !keyPattern.test(user) ||
+    typeof m.project !== "string" ||
     !keyPattern.test(m.project) ||
     !["reader", "designer", "reviewer"].includes(m.role) ||
     m.disabled ||
-    !/^([a-f0-9]{32}):([a-f0-9]{64})$/.test(m.passwordHash)
+    (provider
+      ? typeof m.sub !== "string" ||
+        !m.sub ||
+        config.users.filter((x) => x.sub === m.sub).length !== 1
+      : !/^([a-f0-9]{32}):([a-f0-9]{64})$/.test(m.passwordHash))
   )
     authFail();
   return m;
@@ -90,6 +106,7 @@ function publicUser({ user, role, project }) {
 function certificate(req, m) {
   if (
     secure &&
+    !provider &&
     (!req.socket.authorized ||
       !m.fingerprint256 ||
       req.socket.getPeerCertificate().fingerprint256 !== m.fingerprint256)
@@ -116,14 +133,20 @@ function identity(req, session, allowSwitch) {
   }
   if (
     !allowSwitch &&
-    (req.headers["x-screen-user"] !== current.user || req.headers["x-screen-project"] !== current.project)
+    (req.headers["x-screen-user"] !== current.user ||
+      req.headers["x-screen-project"] !== current.project)
   )
     forbid();
   return publicUser(current);
 }
 const hashPassword = promisify(scrypt);
 async function login(req, { user, password }) {
-  if (typeof user !== "string" || typeof password !== "string" || !password || password.length > 512)
+  if (
+    typeof user !== "string" ||
+    typeof password !== "string" ||
+    !password ||
+    password.length > 512
+  )
     authFail();
   const m = member(user);
   certificate(req, m);
@@ -140,6 +163,9 @@ async function login(req, { user, password }) {
   )
     authFail();
   attempts.delete(user);
+  return issue(m);
+}
+function issue(m) {
   for (const [key, value] of sessions) if (value.expires < Date.now()) sessions.delete(key);
   const token = randomBytes(32).toString("hex");
   sessions.set(token, { m, expires: Date.now() + ttl * 60000 });
@@ -178,7 +204,10 @@ function validate(d, project) {
     d.fields.length > 5000 ||
     d.fields.some(
       (f) =>
-        !Array.isArray(f) || f.length !== 5 || f.some((v) => typeof v !== "string") || !/^F\d+$/.test(f[0]),
+        !Array.isArray(f) ||
+        f.length !== 5 ||
+        f.some((v) => typeof v !== "string") ||
+        !/^F\d+$/.test(f[0]),
     ) ||
     new Set(d.fields.map((f) => f[0])).size !== d.fields.length
   )
@@ -216,7 +245,9 @@ function validate(d, project) {
       !p.boxes ||
       typeof p.boxes !== "object" ||
       Array.isArray(p.boxes) ||
-      Object.values(p.boxes).some((a) => !Array.isArray(a) || a.length !== 4 || !a.every(Number.isFinite))
+      Object.values(p.boxes).some(
+        (a) => !Array.isArray(a) || a.length !== 4 || !a.every(Number.isFinite),
+      )
     )
       invalid();
     const image = q("SELECT w,h FROM images WHERE project=? AND key=?").get(project, p.key);
@@ -225,7 +256,8 @@ function validate(d, project) {
 }
 function transition(old, row, { user, role, project }, at, previousUser) {
   const { id, st, v, d, approved } = row;
-  if (!idPattern.test(id) || typeof id !== "string" || d?.id !== id || !Array.isArray(approved)) invalid();
+  if (!idPattern.test(id) || typeof id !== "string" || d?.id !== id || !Array.isArray(approved))
+    invalid();
   const history = old?.approved ?? [];
   const version = (old?.v ?? 1) + (old?.st === 3 ? 1 : 0);
   const next = { id, st, v, d, approved: history, rev: (old?.rev ?? 0) + 1 };
@@ -313,15 +345,14 @@ function checkLinks(project, openedAt, old, next) {
 function save(actor, { row, requestId, openedAt }) {
   const { user, project, role } = actor;
   if (role === "reader") forbid();
-  if (typeof requestId !== "string" || !keyPattern.test(requestId) || typeof row?.id !== "string") invalid();
+  if (typeof requestId !== "string" || !keyPattern.test(requestId) || typeof row?.id !== "string")
+    invalid();
   const digest = createHash("sha256").update(JSON.stringify(row)).digest("hex");
   db.exec("BEGIN IMMEDIATE");
   try {
-    const retry = q("SELECT digest,body FROM revisions WHERE project=? AND actor=? AND request=?").get(
-      project,
-      user,
-      requestId,
-    );
+    const retry = q(
+      "SELECT digest,body FROM revisions WHERE project=? AND actor=? AND request=?",
+    ).get(project, user, requestId);
     if (retry) {
       if (digest !== retry.digest) fail(409, "同じ保存IDに異なる内容が指定されました");
       db.exec("COMMIT");
@@ -336,16 +367,9 @@ function save(actor, { row, requestId, openedAt }) {
     const next = transition(old, row, actor, at, stored?.actor);
     if (next.st === 1 && !actor.canSubmit) forbid();
     if (next.st === 1 || next.st === 3) checkLinks(project, openedAt, old, next);
-    q("INSERT INTO revisions(project,id,rev,actor,at,request,digest,body) VALUES(?,?,?,?,?,?,?,?)").run(
-      project,
-      next.id,
-      next.rev,
-      user,
-      at,
-      requestId,
-      digest,
-      JSON.stringify(next),
-    );
+    q(
+      "INSERT INTO revisions(project,id,rev,actor,at,request,digest,body) VALUES(?,?,?,?,?,?,?,?)",
+    ).run(project, next.id, next.rev, user, at, requestId, digest, JSON.stringify(next));
     db.exec("COMMIT");
     return next;
   } catch (e) {
@@ -375,7 +399,10 @@ function image({ project, role }, { key, value }) {
     h = png.readUInt32BE(20);
   if (!w || !h || w * h > 24000000) invalid();
   const r = q("INSERT OR IGNORE INTO images VALUES(?,?,?,?,?)").run(project, key, value, w, h);
-  if (!r.changes && q("SELECT value FROM images WHERE project=? AND key=?").get(project, key).value !== value)
+  if (
+    !r.changes &&
+    q("SELECT value FROM images WHERE project=? AND key=?").get(project, key).value !== value
+  )
     fail(409, "画像IDの重複");
   return { ok: true };
 }
@@ -405,16 +432,58 @@ const handle = async (req, res) => {
     res.end(type === json && !Buffer.isBuffer(data) ? JSON.stringify(data) : data);
   };
   try {
-    const host = "127.0.0.1:" + server.address().port;
-    const origin = (secure ? "https://" : "http://") + host;
+    const origin = provider
+      ? oidc.origin
+      : (secure ? "https://" : "http://") + "127.0.0.1:" + server.address().port;
     const write = req.method !== "GET";
+    const url = new URL(req.url, origin);
+    const { pathname: path, searchParams } = url;
+    if (req.headers.host !== new URL(origin).host || url.origin !== origin) forbid();
+    const session = req.headers.cookie
+      ?.split(/; */)
+      .find((c) => c.startsWith(sessionName + "="))
+      ?.slice(sessionName.length + 1);
+    if (provider && !write && path === "/oidc/callback") {
+      try {
+        const sub = await provider.finish(req, url);
+        const match = JSON.parse(readFileSync(file, "utf8")).users.find((x) => x.sub === sub);
+        const m = member(match?.user);
+        if (m.sub !== sub) authFail();
+        sessions.delete(session);
+        res.setHeader("Set-Cookie", [sessionName + "=" + issue(m).token + cookie, provider.clear]);
+        return send(
+          200,
+          '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><a href="/">開く</a>',
+          "text/html; charset=utf-8",
+        );
+      } catch {
+        authFail();
+      }
+    }
     if (
-      req.headers.host !== host ||
       ((write || req.headers.origin) && req.headers.origin !== origin) ||
       req.headers["sec-fetch-site"] === "cross-site"
     )
       forbid();
-    const { pathname: path, searchParams } = new URL(req.url, origin);
+    if (provider && !write && path === "/oidc/start") {
+      try {
+        await provider.start(res);
+      } catch {
+        fail(503, "認証サービスを確認してください");
+      }
+      return send(302, null);
+    }
+    if (provider && !write && (path === "/" || path === "/index.html")) {
+      try {
+        identity(req, session, true);
+      } catch {
+        return send(
+          200,
+          '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Screen Spec</title><main><h1>Screen Spec</h1><a href="/oidc/start">組織アカウントでログイン</a></main>',
+          "text/html; charset=utf-8",
+        );
+      }
+    }
     if (!write && (path === "/" || path === "/index.html"))
       return send(
         200,
@@ -426,15 +495,16 @@ const handle = async (req, res) => {
       );
     if (!write && path === "/Screen-Spec-Figma.zip")
       return send(200, read("Screen-Spec-Figma.zip"), "application/zip");
-    const session = req.headers.cookie?.match(/(?:^|; *)ssTeam=([a-f0-9]{64})(?:;|$)/)?.[1];
     const route = req.method + " " + path;
+    if (provider && route === "POST /api/login") forbid();
     let body = {};
     if (write) {
       if (req.headers["content-type"]?.split(";")[0] !== "application/json") forbid();
       if (route !== "POST /api/login") identity(req, session, false);
       const chunks = [];
       let total = 0;
-      const limit = path === "/api/images" ? 40 * 1024 * 1024 : path === "/api/rows" ? 8 * 1024 * 1024 : 4096;
+      const limit =
+        path === "/api/images" ? 40 * 1024 * 1024 : path === "/api/rows" ? 8 * 1024 * 1024 : 4096;
       for await (const chunk of req) {
         total += chunk.length;
         if (total > limit) fail(413, "容量超過");
@@ -447,11 +517,10 @@ const handle = async (req, res) => {
       }
       if (!body || typeof body !== "object") invalid();
     }
-    const cookie = "; HttpOnly; SameSite=Strict; Path=/api" + (secure ? "; Secure" : "");
     if (route === "POST /api/login") {
       const { token, account } = await login(req, body);
       sessions.delete(session);
-      res.setHeader("Set-Cookie", "ssTeam=" + token + cookie);
+      res.setHeader("Set-Cookie", sessionName + "=" + token + cookie);
       return send(200, account);
     }
     const a = identity(req, session, route === "GET /api/session");
@@ -473,7 +542,7 @@ const handle = async (req, res) => {
         return send(200, a);
       case "POST /api/logout":
         sessions.delete(session);
-        res.setHeader("Set-Cookie", "ssTeam=; Max-Age=0" + cookie);
+        res.setHeader("Set-Cookie", sessionName + "=; Max-Age=0" + cookie);
         return send(200, { ok: true });
       case "GET /api/rows": {
         const tag = ledgerTag(
@@ -508,10 +577,18 @@ const handle = async (req, res) => {
     }
     fail(404, "見つかりません");
   } catch (e) {
-    send(e.status || 500, { error: e.status ? e.message : "処理を完了できませんでした", ...e.info });
+    send(e.status || 500, {
+      error: e.status ? e.message : "処理を完了できませんでした",
+      ...e.info,
+    });
   }
 };
 const server = secure ? secureServer(transport, handle) : createServer(handle);
-server.listen(port, "127.0.0.1", () =>
-  console.log((secure ? "https" : "http") + "://127.0.0.1:" + server.address().port),
+server.listen(
+  port,
+  provider && process.env.SCREEN_CONTAINER === "1" ? "0.0.0.0" : "127.0.0.1",
+  () =>
+    console.log(
+      oidc?.origin ?? (secure ? "https" : "http") + "://127.0.0.1:" + server.address().port,
+    ),
 );
