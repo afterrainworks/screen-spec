@@ -112,7 +112,8 @@ async function openLocal() {
       return fail(error instanceof SyntaxError ? 400 : 500);
     }
   }
-  return { token, handle, file };
+  // Node 22.13 can finalize the database while prepared statements are still in use.
+  return { token, handle, file, db };
 }
 let local;
 if (storage === "sqlite") {
