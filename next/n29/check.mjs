@@ -2,16 +2,17 @@ import { BUILD } from "./next/storage/editor-src/release.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, mkdirSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 
 const tmp = mkdtempSync(join(tmpdir(), "n29-"));
 const data = join(tmp, "state");
-const run = (action) => spawnSync(process.execPath, ["serve.mjs", action, data], { timeout: 30000 });
-async function verify(write) {
-  const server = spawn(process.execPath, ["serve.mjs", "start", data], {
+const previous = process.argv[2] || "serve.mjs";
+const run = (action) => spawnSync(process.execPath, [previous, action, data], { timeout: 30000 });
+async function verify(write, action = "up", launcher = "serve.mjs") {
+  const server = spawn(process.execPath, [launcher, action, data], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   try {
@@ -60,6 +61,15 @@ try {
   assert.notEqual(run("start").status, 0);
   assert.equal(run("init").status, 0);
   assert.notEqual(run("init").status, 0);
+  await verify(true, "start", previous);
+  await verify(false);
+  await verify(false, "start");
+  const fresh = join(tmp, "fresh");
+  mkdirSync(fresh);
+  const incomplete = spawnSync(process.execPath, ["serve.mjs", "up", fresh], { timeout: 5000 });
+  assert.equal(incomplete.status, 1);
+  assert.deepEqual(readdirSync(fresh), []);
+  rmSync(data, { recursive: true });
   await verify(true);
   await verify(false);
   console.log("N29 OK: 180 screens, no reinitialization, S001 persisted");
