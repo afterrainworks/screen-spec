@@ -1,7 +1,9 @@
 ---
 title: 最初の画面を作る
-description: Screen Spec は、画面の振る舞いを記録し、実装担当と合意するためのツールです。練習用の注文確認画面で保存を試しましょう。
+description: 画面詳細設計書の作成・管理・レビューを効率化するツールです。 画面仕様を構造化データとして管理し、設計・実装・テスト間の整合性を高めます。
 ---
+
+練習用の注文確認画面で操作と保存を試しましょう。
 
 ローカル版の初回は[ソースから起動](/setup/)します。既存案件の担当者は[承認版の引継ぎ](/handover/)を確認します。
 
@@ -25,4 +27,4 @@ description: Screen Spec は、画面の振る舞いを記録し、実装担当�
 
 ---
 
-最終確認　2026年12月30日　·　[Web編集版の仕様](https://github.com/afterrainworks/screen-spec/blob/main/next/npm/README.md)
+最終確認　2027年1月1日　·　[Web編集版の仕様](https://github.com/afterrainworks/screen-spec/blob/main/next/npm/README.md)
