@@ -9,7 +9,7 @@
   "devDependencies": {
     "acorn": "8.15.0",
     "miniflare": "5.20261217.1",
-    "oxfmt": "0.84.0"
+    "oxfmt": "0.85.0"
   },
   "overrides": {
     "miniflare": {
