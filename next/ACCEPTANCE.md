@@ -28,11 +28,11 @@ http://127.0.0.1:4318/ を開く。設計者は d01〜d20、承認者は reviewe
 
 ## 検証の再実行
 
-リポジトリの開発依存（pnpm）とChromiumが必要。既存Chromiumを使う場合は環境変数 CHROMIUM_BIN に実行ファイルの絶対パスを設定する。次の操作は試験用の新規クローンでのみ行い、fixture.json と fixture.sqlite が既にある場合は作成をスキップする。ブラウザ試験はそのコピーを使用する。
+新版の検証依存（next/package.json）とChromiumが必要。既存Chromiumを使う場合は環境変数 CHROMIUM_BIN に実行ファイルの絶対パスを設定する。次の操作は試験用の新規クローンでのみ行い、fixture.json と fixture.sqlite が既にある場合は作成をスキップする。ブラウザ試験はそのコピーを使用する。
 
 ```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm exec playwright install chromium
+npm ci --prefix next --ignore-scripts --no-audit --no-fund
+npm --prefix next exec -- playwright install chromium
 node next/team.node-test.mjs --fixture
 node --test --test-concurrency=1 next/npm/test.mjs next/npm/contract.node-test.mjs next/storage.node-test.mjs next/team.node-test.mjs next/recovery.node-test.mjs next/acceptance.node-test.mjs
 ```

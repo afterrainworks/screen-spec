@@ -1,8 +1,0 @@
-array assignments key member week
-standard: percent
-inPeriod: bool
-draft override: percent?
-editable inPeriod
-derive effective = if inPeriod then chosen else 0
-derive display = if inPeriod then override else 0
-derive chosen = override ?? standard
