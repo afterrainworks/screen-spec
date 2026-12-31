@@ -10,8 +10,11 @@ test("all guides have a reviewed date, navigation, a Markdown copy and working i
     const html = read("dist/" + slug + "index.html");
     assert.match(src, /最終確認　\d{4}年\d+月\d+日/);
     assert.ok(read("astro.config.mjs").includes('"/' + slug + '"'), file);
+    const bytes = readFileSync("dist/plain/" + file);
+    assert.deepEqual(bytes.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]), file);
+    const markdown = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     assert.equal(
-      read("dist/plain/" + file),
+      markdown,
       src.replace(/^---[\s\S]*?---\n/, "# " + src.match(/^title: (.*)$/m)[1] + "\n"),
     );
     assert.ok(html.includes("/plain/" + file));
