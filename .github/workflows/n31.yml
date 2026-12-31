@@ -1,0 +1,26 @@
+name: N31 Compose
+on:
+  pull_request:
+    paths: ['next/n31/**', 'next/npm/bin/team.mjs', 'next/vault.mjs', '.github/workflows/n31.yml']
+  push:
+    branches: [main]
+    paths: ['next/n31/**', 'next/npm/bin/team.mjs', 'next/vault.mjs', '.github/workflows/n31.yml']
+permissions:
+  contents: read
+jobs:
+  exercise:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - run: |
+          npm ci --prefix next/npm --ignore-scripts --no-audit
+          npm run build --prefix next/npm
+          npm ci --prefix next/n31 --ignore-scripts
+          npm audit --prefix next/n31 --audit-level high
+          bash next/n31/compose-test.sh

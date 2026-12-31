@@ -1,0 +1,46 @@
+name: screen-spec
+x-runtime: &runtime
+  image: node:24.24.0-bookworm-slim
+  user: "${RUN_AS:?set uid:gid}"
+  working_dir: /srv
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+services:
+  app:
+    <<: *runtime
+    command: ["node", "next/npm/bin/team.mjs", "config/team.json", "4318"]
+    ports: ["127.0.0.1:4318:4318"]
+    environment:
+      SCREEN_CONTAINER: "1"
+    volumes:
+      - ../npm/web:/srv/next/npm/web:ro
+      - ../npm/bin/team.mjs:/srv/next/npm/bin/team.mjs:ro
+      - ../npm/pictures.mjs:/srv/next/npm/pictures.mjs:ro
+      - ../npm/contract.mjs:/srv/next/npm/contract.mjs:ro
+      - ../storage/editor-src/release.mjs:/srv/next/storage/editor-src/release.mjs:ro
+      - ./node_modules:/srv/next/n31/node_modules:ro
+      - ./oidc.mjs:/srv/next/n31/oidc.mjs:ro
+      - ${STATE:?absolute state directory}/config:/srv/config:ro
+      - ${STATE}/data:/srv/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:net').connect(4318,'127.0.0.1').on('connect',()=>process.exit(0))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backup:
+    <<: *runtime
+    network_mode: none
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      BACKUP_SECONDS: "${BACKUP_SECONDS:-86400}"
+    command: ["node","next/n31/backup.mjs","data/fixture.sqlite","secret/key","backups"]
+    volumes:
+      - ../vault.mjs:/srv/next/vault.mjs:ro
+      - ./backup.mjs:/srv/next/n31/backup.mjs:ro
+      - ${STATE}/data:/srv/data
+      - ${STATE}/secret/key:/srv/secret/key:ro
+      - ${STATE}/backups:/srv/backups
