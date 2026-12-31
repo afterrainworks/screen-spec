@@ -1,7 +1,0 @@
-array discounts key product region
-base: percent
-active: bool
-draft special: percent?
-editable active && base > 10
-derive rate = if active then chosen else 0
-derive chosen = special ?? base

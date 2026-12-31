@@ -5,17 +5,26 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: npm
-    directory: "/"
+    directory: "/next/npm"
     schedule:
       interval: weekly
-    groups:
-      react:
-        applies-to: version-updates
-        patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react"
-          - "@types/react-dom"
     cooldown:
       default-days: 1
-    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: "/next/storage"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+  - package-ecosystem: npm
+    directory: "/handbook"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+  - package-ecosystem: npm
+    directory: "/next"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1

@@ -26,7 +26,6 @@ export default defineConfig({
           items: [
             { label: "変更をレビューする", link: "/review/" },
             { label: "承認版を引き継ぐ", link: "/handover/" },
-            { label: "旧DSLを保守する", link: "/legacy/" },
           ],
         },
       ],

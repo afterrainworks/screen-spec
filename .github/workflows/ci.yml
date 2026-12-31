@@ -11,133 +11,47 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 2
           persist-credentials: false
-
-      - name: Detect Markdown-only and app dependency changes
-        id: changes
+      - name: Check diff
         if: github.event_name == 'pull_request'
-        run: |
-          # The merge commit's first parent is the PR base. Include deletions and renames.
-          if ! git diff --quiet HEAD^1 HEAD -- examples/pages/users/ examples/openapi/users.yaml apps/viewer/src/UserReview.tsx apps/viewer/e2e/users.e2e.ts examples/pages/notifications/ examples/openapi/notifications.yaml apps/viewer/src/NotificationReview.tsx apps/viewer/e2e/notifications.e2e.ts examples/pages/permissions/ examples/pages/audit/ examples/pages/compile.mjs apps/viewer/scripts/publish-admin.mjs apps/viewer/src/AuditReview.tsx apps/viewer/e2e/audit.e2e.ts apps/viewer/src/RoleReview.tsx apps/viewer/e2e/roles.e2e.ts; then
-            echo "admin=true" >> "$GITHUB_OUTPUT"
-          fi
-          if git diff --quiet --no-renames HEAD^1 HEAD -- . ':(exclude,icase)*.md'; then
-            git -c core.whitespace=-blank-at-eol diff --check HEAD^1 HEAD
-            echo "markdown=true" >> "$GITHUB_OUTPUT"
-          elif ! git diff --quiet HEAD^1 HEAD -- pnpm-lock.yaml; then
-            for app in docs viewer; do
-              if ! git diff --quiet HEAD^1 HEAD -- "apps/$app/package.json"; then
-                echo "$app=true" >> "$GITHUB_OUTPUT"
-              fi
-            done
-          fi
-
-      - name: Setup pnpm
-        if: steps.changes.outputs.markdown != 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.changes.outputs.markdown != 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        run: git diff --check HEAD^1 HEAD
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        if: steps.changes.outputs.markdown != 'true'
-        run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Check formatting, lint, types, dependencies and tests
-        if: steps.changes.outputs.markdown != 'true'
-        run: pnpm run check:ci
-      - name: Exercise DSL editors and measure incremental diagnostics
-        if: github.event_name == 'pull_request' && steps.changes.outputs.markdown != 'true'
+          node-version: '24.24.0'
+      - name: Verify distribution and isolated consumer
+        working-directory: next/npm
         run: |
-          if git diff --quiet HEAD^1 HEAD -- packages/vscode/; then exit 0; fi
-          for i in {1..7}; do node --import tsx packages/vscode/test/measure.ts 300; done
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends neovim
-          nvim --version | head -1
-          vim --version | head -1
-          timeout 30s vim -Nu NONE -i NONE -n -es -S packages/vscode/test/weekly.vim
-          echo "Vim diagnostic coordinates OK"
-          timeout 60s nvim --headless -u NONE -i NONE -c 'luafile packages/vscode/test/neovim.lua'
-          if ! command -v code; then
-            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc -o "$RUNNER_TEMP/ms.asc"
-            test "$(gpg --show-keys --with-colons "$RUNNER_TEMP/ms.asc" | awk -F: '$1=="fpr"{print $10}')" = BC528686B50D79E339D3721CEB3E94ADBE1229CF
-            gpg --dearmor < "$RUNNER_TEMP/ms.asc" | sudo tee /usr/share/keyrings/vscode.gpg > /dev/null
-            echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/vscode.gpg] https://packages.microsoft.com/repos/code stable main' | sudo tee /etc/apt/sources.list.d/vscode.list
-            sudo apt-get update -qq
-            sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y code
-          fi
-          code --version
-          timeout 90s xvfb-run -a /usr/share/code/code --disable-gpu --disable-extensions --user-data-dir="$RUNNER_TEMP/code" --extensions-dir="$RUNNER_TEMP/addons" --extensionDevelopmentPath="$PWD/packages/vscode" --extensionTestsPath="$PWD/packages/vscode/test/host.cjs" "$PWD"
-          grep -Fx "VS Code Screen Spec OK" "$RUNNER_TEMP/editor-result"
-
-      - name: Check the built CLI against the offline compiler
-        if: steps.changes.outputs.markdown != 'true'
+          bash verify-pack.sh
+          npm audit --audit-level high
+      - name: Verify storage and recovery
+        working-directory: next/storage
         run: |
-          cargo build --manifest-path crates/screen-model/Cargo.toml --bin screen-check --locked --offline
-          node --test packages/cli/test/screen.e2e.mjs
-
-      - name: Validate example screens and fixtures
-        if: steps.changes.outputs.markdown != 'true'
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm audit --audit-level high
+      - name: Verify the shared editor and self-host kit
         env:
-          SCREEN_SPEC_COMPILER: ${{ github.workspace }}/crates/screen-model/target/debug/screen-check
+          CHROMIUM_BIN: /usr/bin/google-chrome
         run: |
-          node --input-type=module <<'NODE'
-          import { spawnSync } from 'node:child_process';
-          import { readdirSync, readFileSync } from 'node:fs';
-          import { resolve } from 'node:path';
-          import { copySpecs } from './apps/viewer/scripts/copy-specs.mjs';
-          import { publishAdmin } from './apps/viewer/scripts/publish-admin.mjs';
-          const root = resolve(process.env.RUNNER_TEMP, 'validation-specs');
-          const { screens, testData } = copySpecs(resolve('examples'), root);
-          const admin = [];
-          publishAdmin(resolve(root, 'dsl'), admin);
-          const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'));
-          // Standalone flow and array examples outside screens/ are compiler inputs only.
-          const dsl = readdirSync(root, { recursive: true }).filter(path =>
-            /(^|\/)screens\/[^/]+\.screen$/.test(path) && !path.includes('invalid')
-          ).sort();
-          console.log(`Screen sources: ${dsl.length + admin.length} DSL, ${screens.length} YAML, ${testData.length} fixture documents`);
-          const files = [...manifest, ...dsl, ...testData].map(file => resolve(root, file));
-          const result = spawnSync(process.execPath, ['packages/cli/dist/index.js', 'validate', ...files], {
-            encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe']
-          });
-          if (result.error) throw result.error;
-          process.stderr.write(result.stderr);
-          if (result.status !== 0 || result.stderr.includes('⚠ [project]')) process.exitCode = 1;
-          NODE
-
-      - name: Build docs
-        if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
-        run: pnpm --filter @screen-spec/docs run build
-
-      - name: Build viewer
-        if: github.event_name != 'pull_request' || steps.changes.outputs.viewer == 'true' || (steps.changes.outputs.admin == 'true' && steps.changes.outputs.markdown != 'true')
-        env:
-          VIEWER_BASE: ${{ github.event_name == 'pull_request' && steps.changes.outputs.admin != 'true' && '/screen-spec/viewer/' || '/' }}
-        run: pnpm --filter @screen-spec/viewer run build
-
-      - name: Check published admin routes and screen transitions
-        if: steps.changes.outputs.admin == 'true' && steps.changes.outputs.markdown != 'true'
+          test -x "$CHROMIUM_BIN"
+          npm ci --prefix next --ignore-scripts --no-audit --no-fund
+          npm audit --prefix next --audit-level high
+          node next/team.node-test.mjs --fixture
+          node --test --test-concurrency=1 next/npm/contract.node-test.mjs next/storage.node-test.mjs next/team.node-test.mjs next/recovery.node-test.mjs next/acceptance.node-test.mjs next/auth.node-test.mjs
+          bash next/n29/build.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          package_json_file: handbook/package.json
+      - name: Verify documentation
+        working-directory: handbook
         run: |
-          pnpm exec playwright install chromium --only-shell
-          if ! git diff --quiet HEAD^1 HEAD -- apps/viewer/scripts/check-dsl.mjs apps/viewer/experiments/dsl-review/benchmark.mjs; then
-            pnpm --filter @screen-spec/viewer run check:dsl --operations --scale
-          fi
-          pnpm exec playwright test users.e2e.ts behavior.e2e.ts notifications.e2e.ts audit.e2e.ts roles.e2e.ts screen-graph.e2e.ts editor-loading.e2e.ts viewer-smoke.e2e.ts review.e2e.ts verification.e2e.ts overview.e2e.ts csv-review.e2e.ts
-
-      - name: Install Playwright browser
-        if: github.event_name == 'workflow_dispatch'
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Viewer E2E smoke test
-        if: github.event_name == 'workflow_dispatch'
-        run: pnpm run test:e2e
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm audit --audit-level high
+          pnpm build
+          pnpm test

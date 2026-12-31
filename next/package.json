@@ -1,0 +1,7 @@
+{
+  "name": "screen-spec-team-verification",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.62.0"
+  }
+}
